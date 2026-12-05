@@ -11,7 +11,7 @@
 
   <meta name="author" content="Vanchy Li | Clark University">
   <meta name="dcterms.date" content="2026-12-08">
-  <title>Where might reported WNV-positive mosquito detections occur in Massachusetts?</title>
+  <title>Where might reported West Nile Virus-positive mosquito detections occur in Massachusetts?</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, minimal-ui">
@@ -150,55 +150,33 @@
   <div class="reveal">
     <div class="slides">
 
-<section id="title-slide" class="title-slide center">
-  <h1 class="title">Where might reported WNV-positive mosquito detections occur in Massachusetts?</h1>
-  <p class="subtitle">Environmental relationships and Random Forest modeling of West Nile virus surveillance in Massachusetts</p>
-
-<div class="quarto-title-authors">
-<div class="quarto-title-author">
-<div class="quarto-title-author-name">
-Vanchy Li | Clark University 
-</div>
-</div>
-</div>
-
-  <p class="date">2026-12-08</p>
+<section id="title-slide" class="title-slide center" data-background-color="#fbe2cc">
+  <div class="opening-cover">
+    <div class="opening-cover-copy">
+      <h1 class="title">Where might reported West Nile Virus-positive mosquito detections occur in Massachusetts?</h1>
+      <p class="author">Vanchy Li | Clark University</p>
+      <p class="date">2026-12-08</p>
+    </div>
+    <div class="opening-cover-map" role="img" aria-label="Massachusetts silhouette"></div>
+  </div>
 </section>
-<section id="the-operational-question" class="slide level2 vertically-centered">
-<h2>The operational question</h2>
-<div class="columns">
-<div class="column" style="width:58%;">
-<h3 id="where-and-when-are-reported-wnv-detections-likely">Where and when are reported WNV detections likely?</h3>
-<ul>
-<li class="fragment">Massachusetts surveillance data identify positive mosquito samples by municipality and time.</li>
-<li class="fragment">Environmental conditions and land cover may help explain seasonal and spatial variation.</li>
-<li class="fragment">A forecast must use information available <strong>before</strong> the target month.</li>
-</ul>
-</div><div class="column" style="width:42%;">
-<div class="callout callout-none no-icon callout-style-simple">
-<div class="callout-body">
-<div class="callout-content">
-<div class="big-number">
-351
+<section id="from-surveillance-reports-to-forecasts" class="slide level2 opening-workflow">
+<h2>From surveillance reports to forecasts</h2>
+<div class="opening-flow">
+  <div class="opening-pair">
+    <div class="opening-card fragment" data-fragment-index="0"><span class="opening-icon trap" aria-hidden="true"></span><span>Reported-positive<br>mosquito samples</span></div>
+    <div class="opening-card fragment" data-fragment-index="1"><span class="opening-icon weather" aria-hidden="true"></span><span>Environmental<br>conditions</span></div>
+  </div>
+  <span class="opening-arrow fragment" data-fragment-index="2" aria-hidden="true">→</span>
+  <div class="opening-model fragment" data-fragment-index="2">Random<br>Forest</div>
+  <span class="opening-arrow fragment" data-fragment-index="3" aria-hidden="true">→</span>
+  <div class="opening-pair">
+    <div class="opening-card fragment" data-fragment-index="3"><span class="opening-icon maps" aria-hidden="true"></span><span>Prediction maps</span></div>
+    <div class="opening-card fragment" data-fragment-index="4"><span class="opening-icon dashboard" aria-hidden="true"></span><span>Interactive<br>dashboard</span></div>
+  </div>
 </div>
-<div class="metric-label">
-municipalities
-</div>
-<div class="big-number" style="margin-top:.45em">
-2014–2026
-</div>
-<div class="metric-label">
-June–September, excluding 2021
-</div>
-</div>
-</div>
-</div>
-</div></div>
-<p class="source">
-Outcome: reported-positive mosquito samples from Massachusetts arbovirus surveillance <span class="citation" data-cites="massdph2026">(<a href="#/references" role="doc-biblioref" onclick="">Massachusetts Department of Public Health 2026</a>)</span>.
-</p>
 <aside class="notes">
-<p>The project starts with a practical surveillance question. The outcome is a reported positive mosquito sample, not a human case and not a direct estimate of mosquito infection prevalence. The unit of prediction is municipality-month. The seasonal analysis focuses on June through September, when most detections occur and when all environmental predictors are consistently available.</p>
+<p>Reported-positive mosquito samples are the outcome the model learns to predict. The environmental conditions provide predictors. The maps and dashboard show the results.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -211,42 +189,35 @@ Outcome: reported-positive mosquito samples from Massachusetts arbovirus surveil
           display:block!important;
       }</style></aside>
 </section>
-<section id="four-data-streams-create-a-municipality-month-panel" class="slide level2 data-streams-slide">
-<h2>Four data streams create a municipality-month panel</h2>
-<div class="columns">
-<div class="column" style="width:48%;">
-<div class="fragment" data-fragment-index="1">
-<h3 id="surveillance">Surveillance</h3>
-<ul>
-<li>Monthly WNV-positive mosquito sample counts</li>
-<li>Municipality, county, month, and year</li>
-<li>Zero means no positive report, not necessarily a tested negative</li>
-</ul>
+<section id="what-does-zero-mean" class="slide level2 observed-map-slide">
+<h2>Monthly reported-positive mosquito samples</h2>
+<div id="wnv-observed-slide">
+  <div class="observed-controls">
+    <label for="observed-year">Year <output id="observed-year-value"></output></label>
+    <input id="observed-year" type="range" min="0" step="1" list="observed-years">
+    <datalist id="observed-years"></datalist>
+    <label for="observed-month">Month <output id="observed-month-value"></output></label>
+    <input id="observed-month" type="range" min="0" max="3" step="1" list="observed-months">
+    <datalist id="observed-months"><option value="0"></option><option value="1"></option><option value="2"></option><option value="3"></option></datalist>
+    <button id="observed-play" type="button">▶ Play</button>
+    <button id="observed-stop" type="button">■ Stop</button>
+  </div>
+  <div class="observed-content">
+    <svg id="observed-map" viewbox="0 0 940 600" role="img" aria-label="Monthly WNV-positive mosquito sample counts by municipality"></svg>
+    <div class="observed-key">
+      <strong>Reported-positive samples</strong>
+      <ul id="observed-legend"></ul>
+      <p id="observed-town" aria-live="polite">Click a municipality to see its count.</p>
+      <p class="observed-sampling-note fragment" data-fragment-index="0">The sampling efforts are unknown.</p>
+      <p class="observed-next fragment" data-fragment-index="1"><a href="#/four-data-streams-create-a-municipality-month-panel">Go to predictors →</a></p>
+    </div>
+  </div>
+  <p class="observed-source">Massachusetts Department of Public Health · June–September 2014–2026 · 2021 excluded</p>
 </div>
-<div class="fragment" data-fragment-index="3">
-<h3 id="weather-and-surface-conditions">Weather and surface conditions</h3>
-<ul>
-<li>ERA5-Land air temperature, vapor pressure, and precipitation; Earth Engine nominal pixel size 11,132 m (~11.1 km) <span class="citation" data-cites="munozsabater2021">(<a href="#/references" role="doc-biblioref" onclick="">Muñoz-Sabater et al. 2021</a>)</span></li>
-<li>MODIS daytime and nighttime land-surface temperature <span class="citation" data-cites="mod11a1">(<a href="#/references" role="doc-biblioref" onclick="">Wan et al. 2021</a>)</span></li>
-</ul>
-</div>
-</div><div class="column" style="width:48%;">
-<div class="fragment" data-fragment-index="2">
-<h3 id="spectral-indices">Spectral indices</h3>
-<ul>
-<li>MODIS NDVI, the Visible Built-up Index (VBI), and MNDWI from quality-masked surface reflectance <span class="citation" data-cites="mod09ga li2026vbi">(<a href="#/references" role="doc-biblioref" onclick="">Vermote and Wolfe 2021</a>; <a href="#/references" role="doc-biblioref" onclick="">Li et al. 2026</a>)</span></li>
-</ul>
-</div>
-<div class="fragment" data-fragment-index="4">
-<h3 id="landscape">Landscape</h3>
-<ul>
-<li>NLCD land-cover proportions, impervious surface, diversity, edge density, and patch density <span class="citation" data-cites="nlcd2021">(<a href="#/references" role="doc-biblioref" onclick="">U.S. Geological Survey and Dewitz 2023</a>)</span></li>
-<li>Municipality area and county identity as geographic proxies</li>
-</ul>
-</div>
-</div></div>
+<script src="figures/observed_map_data.js"></script>
+<script src="observed-map.js"></script>
 <aside class="notes">
-<p>The merged panel combines surveillance with three environmental sources. The ERA5-Land asset is distributed on a 0.1-degree grid and has a nominal Earth Engine pixel size of 11,132 meters, not 1.1 kilometers. MODIS provides land-surface temperature and surface reflectance. VBI is the Visible Built-up Index published by Li, Zhang, and Sangermano; this project applies the index to MODIS visible reflectance. NLCD characterizes the landscape. The model uses the previous month’s environmental variables and prior-year landscape values, which preserves temporal ordering.</p>
+<p>Play the monthly observations, stop on one month, and click a town with zero reported positives. The colors use the same count bins throughout. Advance to ask what zero means. Source: Massachusetts arbovirus surveillance <span class="citation" data-cites="massdph2026">(<a href="#/references" role="doc-biblioref" onclick="">Massachusetts Department of Public Health 2026</a>)</span>.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -258,6 +229,404 @@ Outcome: reported-positive mosquito samples from Massachusetts arbovirus surveil
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
+</section>
+<section id="zero-reported-positives" class="slide level2 zero-possibilities-slide">
+<h2>What does zero mean?</h2>
+<div class="zero-possibilities">
+  <div class="zero-possibility fragment" data-fragment-index="0">
+    <div class="zero-illustration zero-tested" aria-hidden="true"></div>
+    <h3>Samples were tested</h3>
+    <p>None tested positive</p>
+  </div>
+  <div class="zero-possibility fragment" data-fragment-index="1">
+    <div class="zero-illustration zero-sampling" aria-hidden="true"></div>
+    <h3>Little or no sampling</h3>
+    <p>Few or no samples were collected</p>
+  </div>
+</div>
+<p class="zero-takeaway fragment" data-fragment-index="2">The reported count leaves both possibilities open.</p>
+<p class="zero-map-return fragment" data-fragment-index="2"><a href="#/what-does-zero-mean">← Back to the observed-detection map</a></p>
+<aside class="notes">
+<p>Ask what the audience would conclude from zero reported positives, then pause before revealing each possibility.</p>
+<p>Return to the observed-detection map. For this study, I counted reported-positive mosquito samples for each town in June, July, August, and September. So each town could contribute four monthly counts per year. That’s the outcome we’re trying to forecast. The amount of sampling behind each count is still unknown.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="four-data-streams-create-a-municipality-month-panel" class="slide level2 predictor-inputs-slide">
+<h2>What goes into the prediction?</h2>
+<div class="predictor-inputs">
+  <div class="predictor-period monthly fragment" data-fragment-index="2">Monthly by municipality</div>
+  <div class="predictor-period annual fragment" data-fragment-index="4">Annual by municipality</div>
+  <div class="predictor-source era fragment" data-fragment-index="0">
+    <div class="predictor-art weather" aria-hidden="true"></div>
+    <h3>ERA5-Land</h3>
+    <p>Air temperature<br>Vapor pressure<br>Precipitation<br>Relative humidity</p>
+  </div>
+  <div class="predictor-source modis fragment" data-fragment-index="1">
+    <div class="predictor-art satellite" aria-hidden="true"></div>
+    <h3>MODIS</h3>
+    <p>Land surface temperature<br>Vegetation (NDVI)<br>Built-up surfaces (VBI)<br>Surface water (MNDWI)</p>
+  </div>
+  <div class="predictor-source nlcd fragment" data-fragment-index="3">
+    <div class="predictor-art landscape" aria-hidden="true"></div>
+    <h3>NLCD</h3>
+    <p>Land cover<br>Landscape metrics</p>
+  </div>
+</div>
+<div class="predictor-context fragment" data-fragment-index="5">
+  <strong>Time and space</strong>
+  <span>Month as a category</span>
+  <span>Town and county area</span>
+  <span>Town and county IDs</span>
+</div>
+<aside class="notes">
+<p>ERA5-Land supplies meteorological measures at a nominal Earth Engine pixel size of about 11.1 km <span class="citation" data-cites="munozsabater2021">(<a href="#/references" role="doc-biblioref" onclick="">Muñoz-Sabater et al. 2021</a>)</span>. MODIS provides land surface temperature and surface reflectance <span class="citation" data-cites="mod11a1 mod09ga">(<a href="#/references" role="doc-biblioref" onclick="">Wan et al. 2021</a>; <a href="#/references" role="doc-biblioref" onclick="">Vermote and Wolfe 2021</a>)</span>. VBI is the Visible Built-up Index published by Li, Zhang, and Sangermano <span class="citation" data-cites="li2026vbi">(<a href="#/references" role="doc-biblioref" onclick="">Li et al. 2026</a>)</span>. NLCD characterizes the landscape <span class="citation" data-cites="nlcd2021">(<a href="#/references" role="doc-biblioref" onclick="">U.S. Geological Survey and Dewitz 2023</a>)</span>. The model uses the previous month’s environmental variables and prior-year landscape values.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="what-could-we-know-before-august" class="slide level2 forecast-timing-slide">
+<h2>What could we know before August?</h2>
+<div class="forecast-timeline">
+  <strong class="forecast-month fragment" data-fragment-index="3">July</strong>
+  <strong class="forecast-cutoff fragment" data-fragment-index="0">Forecast for August</strong>
+  <strong class="forecast-month fragment" data-fragment-index="1">August</strong>
+  <div class="forecast-detail fragment" data-fragment-index="3">
+    <div class="forecast-art july-weather" aria-hidden="true"></div>
+    <strong>July measurements</strong>
+  </div>
+  <div class="forecast-detail fragment" data-fragment-index="1">
+    <div class="forecast-art august-temperature" aria-hidden="true"></div>
+    <strong>Observed August temperature</strong>
+  </div>
+</div>
+<p class="forecast-question fragment" data-fragment-index="2">Could we use August’s observed average air temperature?</p>
+<aside class="notes">
+<p>Pause after asking the question. The observed August monthly average becomes available after the target month.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="july-conditions-in-august-reports-out" class="slide level2 forecast-timing-slide">
+<h2>July conditions in, August reports out</h2>
+<div class="forecast-example">
+  <div class="forecast-panel">
+    <h3 class="fragment" data-fragment-index="0">July</h3>
+    <div class="forecast-inputs">
+      <div class="fragment" data-fragment-index="1">
+        <div class="forecast-art weather-satellite" aria-hidden="true"></div>
+        <strong>Weather and satellite measurements</strong>
+      </div>
+      <div class="fragment" data-fragment-index="2">
+        <div class="forecast-art prior-land-cover" aria-hidden="true"></div>
+        <strong>Prior-year land cover</strong>
+      </div>
+    </div>
+  </div>
+  <span class="forecast-arrow fragment" data-fragment-index="3" aria-hidden="true">→</span>
+  <div class="forecast-panel">
+    <h3 class="fragment" data-fragment-index="4">August</h3>
+    <div class="fragment" data-fragment-index="5">
+      <div class="forecast-art mosquito-trap" aria-hidden="true"></div>
+      <strong>Predicted reported-positive mosquito samples</strong>
+    </div>
+  </div>
+</div>
+<p class="forecast-takeaway fragment" data-fragment-index="6">One month ahead for each municipality</p>
+</section>
+<section id="a-two-stage-random-forest-matches-the-outcome-structure" class="slide level2 two-stage-model-slide">
+<h2>Two questions for the model</h2>
+<div class="two-stage-model">
+  <div class="model-stage fragment" data-fragment-index="0">
+    <span class="model-stage-label">Stage 1</span>
+    <h3>What’s the chance of at least one positive report?</h3>
+    <p class="model-method"><span class="model-tree-icon classifier" aria-hidden="true"></span>Random Forest classifier</p>
+    <div class="model-stage-detail">
+      <div class="model-stage-art binary-outcome" aria-hidden="true"></div>
+      <p><strong>0</strong> = none reported<br><strong>1</strong> = at least one reported</p>
+    </div>
+  </div>
+  <div class="model-stage fragment" data-fragment-index="1">
+    <span class="model-stage-label">Stage 2</span>
+    <h3>If positive, how many samples should we expect?</h3>
+    <p class="model-method"><span class="model-tree-icon regressor" aria-hidden="true"></span>Random Forest regressor</p>
+    <div class="model-stage-detail">
+      <div class="model-stage-art sample-vials" aria-hidden="true"></div>
+      <p>Trained on town-months with at least one positive report</p>
+    </div>
+  </div>
+</div>
+<div class="fragment model-combined" data-fragment-index="2">
+<h3 id="expected-reported-positive-count">Expected reported-positive count</h3>
+<p><span class="math display">\[E(Y)=P(Y&gt;0)\times E(Y\mid Y&gt;0)\]</span></p>
+</div>
+<div class="model-example fragment" data-fragment-index="3">
+  <div><strong>25%</strong><span>Chance of a positive report</span></div>
+  <span class="model-example-operator">×</span>
+  <div><strong>20</strong><span>Average sample count when positive</span></div>
+  <span class="model-example-operator">=</span>
+  <div><strong>5</strong><span>Expected positive samples per town-month</span></div>
+</div>
+<aside class="notes">
+<p>Stage 1 estimates the probability of any reported positive. Stage 2 estimates the expected count conditional on a positive report. Multiplying the outputs produces the overall expected count. Both stages use Random Forest models <span class="citation" data-cites="breiman2001">(<a href="#/references" role="doc-biblioref" onclick="">Breiman 2001</a>)</span>.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="how-well-did-it-work-in-years-the-model-hadnt-seen" class="slide level2 roc-intro-slide">
+<h2>How well did it work in years the model hadn’t seen?</h2>
+<div class="roc-intro">
+  <div class="fragment" data-fragment-index="0">
+    <h3>Train on earlier years</h3>
+
+<table class="roc-holdouts caption-top">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"><span class="roc-visually-hidden">Training data</span></th>
+<th data-quarto-table-cell-role="th"><span class="roc-visually-hidden">Test year</span></th>
+<th data-quarto-table-cell-role="th">ROC AUC</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="roc-train">Before 2024</span></td>
+<td><span class="roc-test">Test 2024</span></td>
+<td>0.837</td>
+</tr>
+<tr class="even">
+<td><span class="roc-train">Before 2025</span></td>
+<td><span class="roc-test">Test 2025</span></td>
+<td>0.829</td>
+</tr>
+<tr class="odd">
+<td><span class="roc-train">Before 2026</span></td>
+<td><span class="roc-test">Test 2026</span></td>
+<td>0.845</td>
+</tr>
+</tbody>
+</table>
+
+  </div>
+  <div class="roc-pair fragment" data-fragment-index="1">
+    <h3>How ROC AUC reads a pair</h3>
+    <div class="roc-pair-frame">
+      <strong class="roc-pair-label">Example pair</strong>
+      <p><i class="roc-town-icon" aria-hidden="true"></i><span><strong>Reported positive</strong><br>Higher model score</span></p>
+      <p><i class="roc-town-icon" aria-hidden="true"></i><span><strong>Zero reported positives</strong><br>Lower model score</span></p>
+    </div>
+    <p class="roc-tie-note">Tied scores count as half.</p>
+  </div>
+</div>
+<p class="roc-intro-summary fragment" data-fragment-index="2">ROC AUC was about <strong>0.83–0.85</strong> across the three holdouts.</p>
+</section>
+<section id="how-close-were-the-count-forecasts" class="slide level2 count-forecast-slide">
+<h2>How close were the count forecasts?</h2>
+<div class="count-examples fragment" data-fragment-index="0">
+  <h3>Illustrative examples</h3>
+  <div class="count-example-pair">
+    <div><h4>When 0 samples are reported</h4><p>Predict 0 → miss by 0<br>Predict 1 → miss by 1</p></div>
+    <div><h4>When 10 samples are reported</h4><p>Predict 0 → miss by <strong>10</strong><br>Predict 7 → miss by 3</p></div>
+  </div>
+</div>
+<div class="count-results fragment" data-fragment-index="1">
+  <h3>2025 holdout</h3>
+
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th" scope="col">Error measure</th>
+<th data-quarto-table-cell-role="th" scope="col">Always predict zero</th>
+<th data-quarto-table-cell-role="th" scope="col">Combined model</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<th data-quarto-table-cell-role="th" scope="row">MAE</th>
+<td class="count-lower">0.32</td>
+<td>0.37</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th" scope="row">RMSE</th>
+<td>1.31</td>
+<td class="count-lower">1.11</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+<p class="count-takeaway fragment" data-fragment-index="2">MAE counts each sample of error equally. RMSE gives larger misses more weight.</p>
+<aside class="notes">
+<p>For each town-month, multiply the Stage 1 probability by the Stage 2 expected count given a positive report. Compare the result with the reported count and with an always-zero forecast across the same 1,404 town-months. The zero forecast had lower MAE and the combined model had lower RMSE in all three holdouts.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="where-did-forecasts-and-reports-agree" class="slide level2 agreement-slide">
+<h2>Where did forecasts and reports agree?</h2>
+<div id="holdout-agreement">
+  <div class="roc-controls" role="group" aria-label="Holdout year">
+    <button type="button" data-year="2024" aria-pressed="false">2024</button>
+    <button type="button" data-year="2025" aria-pressed="true">2025</button>
+    <button type="button" data-year="2026" aria-pressed="false">2026</button>
+    <p class="agreement-period" aria-live="polite">2025 holdout, June–September</p>
+  </div>
+  <img class="agreement-map" src="figures/holdout-agreement-2025.png" alt="2025 Stage 1 mean monthly detection probabilities and season totals of reported-positive samples by municipality">
+  <p class="agreement-takeaway">When forecasts are high and reports are zero, check sampling effort.</p>
+</div>
+<script>
+(() => {
+  const panel = document.querySelector("#holdout-agreement");
+  const buttons = panel.querySelectorAll("button[data-year]");
+  const image = panel.querySelector("img");
+  const period = panel.querySelector(".agreement-period");
+  for (const button of buttons) {
+    button.addEventListener("click", () => {
+      const year = button.dataset.year;
+      image.src = "figures/holdout-agreement-" + year + ".png";
+      image.alt = year + " Stage 1 mean monthly detection probabilities and season totals of reported-positive samples by municipality";
+      period.textContent = year + " holdout, June–September";
+      for (const option of buttons) option.setAttribute("aria-pressed", String(option === button));
+    });
+    button.addEventListener("keydown", event => {
+      if (event.key === " " || event.key === "Enter") event.stopPropagation();
+    });
+  }
+})();
+</script>
+</section>
+<section id="where-were-forecasts-high-but-reports-zero" class="slide level2 agreement-slide">
+<h2>Where were forecasts high but reports zero?</h2>
+<div id="high-zero-holdout">
+  <div class="roc-controls" role="group" aria-label="Holdout year">
+    <button type="button" data-year="2024" aria-pressed="false">2024</button>
+    <button type="button" data-year="2025" aria-pressed="true">2025</button>
+    <button type="button" data-year="2026" aria-pressed="false">2026</button>
+    <p class="agreement-period" aria-live="polite">2025 holdout, June–September</p>
+  </div>
+  <img class="agreement-map" src="figures/high-zero-holdout-2025.png" alt="2025 municipalities in the statewide top 10% of mean monthly detection probabilities with zero positive samples reported from June through September">
+  <p class="agreement-takeaway">Check trap locations, trap-nights, and samples tested in the highlighted towns.</p>
+</div>
+<script>
+(() => {
+  const panel = document.querySelector("#high-zero-holdout");
+  const buttons = panel.querySelectorAll("button[data-year]");
+  const image = panel.querySelector("img");
+  const period = panel.querySelector(".agreement-period");
+  for (const button of buttons) {
+    button.addEventListener("click", () => {
+      const year = button.dataset.year;
+      image.src = "figures/high-zero-holdout-" + year + ".png";
+      image.alt = year + " municipalities in the statewide top 10% of mean monthly detection probabilities with zero positive samples reported from June through September";
+      period.textContent = year + " holdout, June–September";
+      for (const option of buttons) option.setAttribute("aria-pressed", String(option === button));
+    });
+    button.addEventListener("keydown", event => {
+      if (event.key === " " || event.key === "Enter") event.stopPropagation();
+    });
+  }
+})();
+</script>
+</section>
+<section id="a-short-dashboard-walkthrough" class="slide level2 dashboard-walkthrough">
+<h2>A short dashboard walkthrough</h2>
+<iframe class="dashboard-walkthrough-frame" src="https://vanchy-li.github.io/works/wnv-dashboard.html#observations" title="Interactive Massachusetts West Nile virus surveillance dashboard" tabindex="0"></iframe>
+</section>
+<section id="where-should-we-look-more-closely" class="slide level2 closing-slide">
+<h2>Where should we look more closely?</h2>
+<div class="closing-content">
+  <p>A one-month-ahead forecast for Massachusetts mosquito surveillance</p>
+  <div class="closing-timeline">
+    <div class="closing-card fragment" data-fragment-index="0"><strong>July</strong><br>Use weather and satellite measurements</div>
+    <span class="closing-arrow fragment" data-fragment-index="1" aria-hidden="true">→</span>
+    <div class="closing-card closing-accent fragment" data-fragment-index="1"><strong>August</strong><br>Predict where positive samples may be reported</div>
+  </div>
+  <div class="closing-details">
+    <div>
+      <div class="fragment" data-fragment-index="2"><strong>Tested on three future years</strong><br>2024 · 2025 · 2026</div>
+      <div class="fragment" data-fragment-index="3"><strong>Compare the forecast with reported detections</strong><br>Review a specific municipality and month in the dashboard.</div>
+    </div>
+    <a class="closing-qr fragment" data-fragment-index="4" href="https://vanchy-li.github.io/works/wnv-dashboard.html">
+      <img src="figures/dashboard_qr.png" width="166" height="166" alt="QR code for the Massachusetts WNV dashboard">
+      <span>Scan to open the dashboard</span>
+    </a>
+  </div>
+  <div class="closing-card closing-accent fragment" data-fragment-index="5"><strong>Forecast and reports differ? Check sampling effort.</strong><br>Start with trap locations, trap-nights, and the number of samples tested.</div>
+</div>
+<aside class="notes">
+<p>Return to the July-to-August timeline. The model was tested on 2024, 2025, and 2026. Use the dashboard QR code to compare the forecast and reported detections for a municipality and month. When they differ, check trap locations, trap-nights, and the number of samples tested.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="roc-curves-for-the-three-held-out-years" class="slide level2 roc-chart-slide">
+<h2>ROC curves for the three held-out years</h2>
+<div id="wnv-roc">
+  <div class="roc-controls" role="group" aria-label="Select a holdout year">
+    <button type="button" data-year="2024">2024</button>
+    <button type="button" data-year="2025">2025</button>
+    <button type="button" data-year="2026">2026</button>
+    <button type="button" data-year="all">Compare all</button>
+  </div>
+  <div class="roc-layout">
+    <svg class="roc-plot" viewbox="0 0 800 645" role="img" aria-label="True-positive rate versus false-positive rate, with a dashed chance baseline"></svg>
+    <div>
+      <ul class="roc-legend" aria-label="ROC AUC by year"></ul>
+      <p class="roc-training" aria-live="polite"></p>
+      <p class="roc-point">Hover over the chart to inspect a probability cutoff.</p>
+    </div>
+  </div>
+</div>
+<script src="figures/roc_curves.js"></script>
+<script src="roc-chart.js"></script>
 </section>
 <section id="the-inputs-resolve-massachusetts-at-very-different-spatial-scales" class="slide level2 source-resolution-slide">
 <h2>The inputs resolve Massachusetts at very different spatial scales</h2>
@@ -581,45 +950,6 @@ Worcester
 
 <img data-src="figures/county_seat_top3_predictors.png" alt="Representative Massachusetts county seats and their three strongest town-level Spearman correlations with reported-positive WNV mosquito samples, restricted to current-month and previous-month environmental predictors." class="r-stretch"><aside class="notes">
 <p>This comparison selects one representative county seat per county and ranks the three strongest absolute town-level Spearman correlations using only current-month and previous-month climate and satellite predictors. The Massachusetts Secretary of the Commonwealth identifies multiple seats for Bristol, Essex, Middlesex, Plymouth, and Worcester counties; this slide uses Taunton, Salem, Cambridge, Plymouth, and Worcester as representative seats. Nantucket has no estimable association because its reported-positive monthly count does not vary in the analysis period. The correlations are descriptive and do not adjust for surveillance effort.</p>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
-<section id="a-two-stage-random-forest-matches-the-outcome-structure" class="slide level2 rf-structure-slide">
-<h2>A two-stage Random Forest matches the outcome structure</h2>
-<div class="columns">
-<div class="column" style="width:46%;">
-<div class="fragment" data-fragment-index="1">
-<h3 id="stage-1-detection-presence">Stage 1: detection presence</h3>
-<p>Random Forest classifier estimates the probability of at least one reported-positive sample.</p>
-<div class="big-number green">
-P(Y &gt; 0)
-</div>
-</div>
-</div><div class="column" style="width:46%;">
-<div class="fragment" data-fragment-index="2">
-<h3 id="stage-2-positive-count">Stage 2: positive count</h3>
-<p>Random Forest regressor estimates the count conditional on a reported detection.</p>
-<div class="big-number purple">
-E(Y | Y &gt; 0)
-</div>
-</div>
-</div></div>
-<div class="fragment" data-fragment-index="3">
-<h3 id="expected-reported-positive-count">Expected reported-positive count</h3>
-<p><span class="math display">\[E(Y)=P(Y&gt;0)\times E(Y\mid Y&gt;0)\]</span></p>
-<p>Predictors include previous-month environment, prior-year landscape, target month, municipality area, and geographic identity. Random Forests accommodate nonlinearities and interactions <span class="citation" data-cites="breiman2001">(<a href="#/references" role="doc-biblioref" onclick="">Breiman 2001</a>)</span>.</p>
-</div>
-<aside class="notes">
-<p>The outcome contains many zeros and a right-skewed positive count. A single regression model would blur two processes. The first model asks whether a report occurs. The second estimates how many positive samples are reported when presence occurs. Multiplying the outputs produces an expected reported-positive count.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
