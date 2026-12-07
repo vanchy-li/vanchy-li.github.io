@@ -29,7 +29,7 @@
     ul.task-list{list-style: none;}
     ul.task-list li input[type="checkbox"] {
       width: 0.8em;
-      margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+      margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */
       vertical-align: middle;
     }
     /* CSS for citations */
@@ -83,12 +83,12 @@
     }
     .reveal .footnotes ol {
       counter-reset: ol;
-      list-style-type: none; 
+      list-style-type: none;
       margin-left: 0;
     }
     .reveal .footnotes ol li:before {
       counter-increment: ol;
-      content: counter(ol) ". "; 
+      content: counter(ol) ". ";
     }
     .reveal .footnotes ol li > p:first-child {
       display: inline-block;
@@ -130,19 +130,19 @@
     .reveal .slide > img.r-stretch.quarto-figure-center {
       display: block;
       margin-left: auto;
-      margin-right: auto; 
+      margin-right: auto;
     }
     .reveal .slide > img.stretch.quarto-figure-left,
     .reveal .slide > img.r-stretch.quarto-figure-left  {
       display: block;
       margin-left: 0;
-      margin-right: auto; 
+      margin-right: auto;
     }
     .reveal .slide > img.stretch.quarto-figure-right,
     .reveal .slide > img.r-stretch.quarto-figure-right  {
       display: block;
       margin-left: auto;
-      margin-right: 0; 
+      margin-right: 0;
     }
   </style>
 </head>
@@ -155,8 +155,10 @@
     <div class="opening-cover-copy">
       <h1 class="title">Where might reported West Nile Virus-positive mosquito detections occur in Massachusetts?</h1>
       <p class="author">Vanchy Li | Clark University</p>
+      <p class="cover-affiliation">PhD Candidate · Graduate School of Geography</p>
       <p class="date">2026-12-08</p>
     </div>
+    <img class="cover-clark-logo" src="figures/clark-cover-logo.png" alt="Clark University">
     <div class="opening-cover-map" role="img" aria-label="Massachusetts silhouette"></div>
   </div>
 </section>
@@ -213,7 +215,7 @@
       <p class="observed-next"><a href="#/four-data-streams-create-a-municipality-month-panel" aria-label="Go to predictors">→</a></p>
     </div>
   </div>
-  <p class="observed-source">Massachusetts Department of Public Health · June–September 2014–2026 · 2021 excluded</p>
+  <p class="observed-source">Public data from the Massachusetts Department of Public Health · June–September 2014–2026 · 2021 excluded</p>
 </div>
 <script src="figures/observed_map_data.js"></script>
 <script src="observed-map.js"></script>
@@ -270,7 +272,7 @@
   <div class="predictor-source era fragment" data-fragment-index="0">
     <div class="predictor-art weather" aria-hidden="true"></div>
     <h3>ERA5-Land</h3>
-    <p>Air temperature<br>Vapor pressure<br>Precipitation<br>Relative humidity</p>
+    <p>Air temperature<br>Vapor pressure<br>Precipitation</p>
   </div>
   <div class="predictor-source modis fragment" data-fragment-index="1">
     <div class="predictor-art satellite" aria-hidden="true"></div>
@@ -302,7 +304,7 @@
       <circle cx="206" cy="79" r="7" fill="#fdf7ec"></circle>
     </svg>
     <h3>Time and space</h3>
-    <p>Month (June–September)<br>Town and county area<br>Town and county IDs</p>
+    <p>Month (June–September)<br>Town area<br>County identifier</p>
   </div>
 </div>
 <aside class="notes">
@@ -641,9 +643,100 @@
 </section>
 <section id="a-short-dashboard-walkthrough" class="slide level2 dashboard-walkthrough">
 <h2>A short dashboard walkthrough</h2>
-<iframe class="dashboard-walkthrough-frame" src="https://vanchy-li.github.io/works/wnv-dashboard.html#observations" title="Interactive Massachusetts West Nile virus surveillance dashboard" tabindex="0"></iframe>
+<div class="walkthrough-steps">
+  <span>1 · 2025 season</span>
+  <span class="fragment" data-fragment-index="0">2 · Easton</span>
+  <span class="fragment" data-fragment-index="1">3 · August only</span>
+  <a href="https://vanchy-li.github.io/works/wnv-dashboard.html#evaluation" target="_blank" rel="noopener">Full dashboard ↗</a>
+</div>
+<iframe class="dashboard-walkthrough-frame" title="Interactive 2025 WNV holdout walkthrough" sandbox="allow-scripts" tabindex="0"></iframe>
+<script>
+(() => {
+  const frame = document.currentScript.previousElementSibling;
+  const slide = frame.closest("section");
+  const steps = slide.querySelectorAll(".walkthrough-steps .fragment");
+  const url = "https://vanchy-li.github.io/works/wnv-dashboard.html";
+  let started = false;
+  let fallback = false;
+
+  function applyStep() {
+    if (fallback) return;
+    const step = steps[1].classList.contains("visible") ? 2 : steps[0].classList.contains("visible") ? 1 : 0;
+    frame.contentWindow?.postMessage({ wnvWalkthroughStep: step }, "*");
+  }
+
+  function dashboardDemo() {
+    let step = 0;
+    function render() {
+      if (!document.querySelector("#loading.is-hidden")) return;
+      const year = document.querySelector("#prediction-year");
+      const metric = document.querySelector("#prediction-metric");
+      for (const [control, value] of [[year, "2025"], [metric, "high-zero"]]) {
+        if (control.value === value) continue;
+        control.value = value;
+        control.dispatchEvent(new Event("change"));
+      }
+      setPredictionMonthRange(step === 2 ? 8 : 6, step === 2 ? 8 : 9);
+      const easton = state.boundaries.features.find(feature => feature.properties.Town.toLowerCase() === "easton");
+      if (!easton) return;
+      const id = Number(easton.properties.TOWN_ID);
+      state.predictionMap.closePopup();
+      state.predictionSelectedIds.clear();
+      if (step > 0) selectPredictionTown(id, true);
+      else renderPrediction();
+    }
+    window.addEventListener("message", event => {
+      if (event.source !== parent || ![0, 1, 2].includes(event.data?.wnvWalkthroughStep)) return;
+      step = event.data.wnvWalkthroughStep;
+      render();
+    });
+    const loading = document.querySelector("#loading");
+    const observer = new MutationObserver(() => {
+      if (!loading.classList.contains("is-hidden")) return;
+      observer.disconnect();
+      render();
+    });
+    observer.observe(loading, { attributes: true, attributeFilter: ["class"] });
+    render();
+  }
+
+  async function start() {
+    if (started) return;
+    started = true;
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error("Dashboard unavailable");
+      const html = await response.text();
+      const head = `<base href="${url}">
+        <style>
+          body > header.site-header, body > footer, main > :not(#evaluation),
+          #evaluation > :not(.prediction-controls,.prediction-timeline,.prediction-layout),
+          #evaluation .prediction-history { display:none !important; }
+          #evaluation { padding: 8px !important; }
+          #evaluation .prediction-layout { min-height: 0; margin: 0; }
+          #evaluation #prediction-map { height: min(530px, calc(100vh - 220px)); min-height: 280px; }
+          #evaluation .prediction-detail { padding: 16px; }
+        </style>`;
+      frame.srcdoc = html.replace("<head>", "<head>" + head)
+        .replace("</body>", "<script>(" + dashboardDemo.toString() + ")();<" + "/script></body>");
+    } catch {
+      fallback = true;
+      frame.removeAttribute("sandbox");
+      frame.src = url + "#evaluation";
+    }
+  }
+
+  frame.addEventListener("load", applyStep);
+  const observer = new MutationObserver(() => {
+    if (slide.classList.contains("present")) start();
+    applyStep();
+  });
+  for (const element of [slide, ...steps]) observer.observe(element, { attributes: true, attributeFilter: ["class"] });
+  if (slide.classList.contains("present")) start();
+})();
+</script>
 <aside class="notes">
-<p>Keep this to about 90 seconds and follow one path: (1) Observations: pick a year and month. (2) Part 03 → Map display: switch to the high-forecast, zero-report layer. (3) Click one highlighted town and compare forecast vs.&nbsp;reports. Click outside the frame before pressing the arrow key to advance.</p>
+<p>Start with the 2025 June–September high-forecast, zero-report layer. Advance once to open Easton, then again to narrow the comparison to August. If you interact inside the dashboard, click outside the frame before advancing.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -1523,7 +1616,7 @@ Wan, Zhengming, Simon Hook, and Glynn Hulley. 2021. <em>MODIS/Terra Land Surface
         });
         const isCodeAnnotation = (el) => {
           for (const clz of el.classList) {
-            if (clz.startsWith('code-annotation-')) {                     
+            if (clz.startsWith('code-annotation-')) {
               return true;
             }
           }
@@ -1543,11 +1636,11 @@ Wan, Zhengming, Simon Hook, and Glynn Hulley. 2021. <em>MODIS/Terra Land Surface
             button.setAttribute("data-bs-toggle", "tooltip");
             button.setAttribute("data-bs-placement", "left");
             button.setAttribute("data-bs-title", "Copied!");
-            tooltip = new bootstrap.Tooltip(button, 
-              { trigger: "manual", 
+            tooltip = new bootstrap.Tooltip(button,
+              { trigger: "manual",
                 customClass: "code-copy-button-tooltip",
                 offset: [0, -8]});
-            tooltip.show();    
+            tooltip.show();
           }
           setTimeout(function() {
             if (tooltip) {
@@ -1626,7 +1719,7 @@ Wan, Zhengming, Simon Hook, and Glynn Hulley. 2021. <em>MODIS/Terra Land Surface
           }
             config['offset'] = [0,0];
             config['maxWidth'] = 700;
-          window.tippy(el, config); 
+          window.tippy(el, config);
         }
         const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
         for (var i=0; i<noterefs.length; i++) {

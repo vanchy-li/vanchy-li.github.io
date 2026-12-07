@@ -891,3 +891,23 @@
 }
 
 .reveal .slides section.findings-slide .findings-footer { grid-template-columns: minmax(0, 1fr); }
+
+.reveal .dashboard-walkthrough h2 { margin-bottom: 8px; }
+.reveal .walkthrough-steps {
+  display: flex;
+  gap: 1.3em;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: .64em;
+  font-weight: 700;
+}
+.reveal .walkthrough-steps a { margin-left: auto; }
+.reveal .dashboard-walkthrough-frame { height: 790px; }
+.reveal .opening-cover-copy .cover-affiliation { font-size: .56em; margin: 0; }
+.reveal .cover-clark-logo {
+  position: absolute;
+  right: 2%;
+  bottom: 3%;
+  width: 190px;
+  margin: 0;
+}
