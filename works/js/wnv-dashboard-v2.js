@@ -877,9 +877,7 @@ function activePredictionThreshold() {
 }
 
 function updateYearSpecificModelPanels() {
-  const is2026=state.predictionYear===2026;
-  document.querySelector("#model-comparison-card").hidden=!is2026;
-  document.querySelector("#importance-note").textContent=`Permutation importance is calculated on the untouched ${state.predictionYear} June–September holdout. Positive values indicate performance loss after shuffling; values near or below zero indicate negligible or unstable independent contribution.${is2026?" Model ablation is also available for 2026.":" Model ablation was calculated for 2026 only."}`;
+  document.querySelector("#importance-note").textContent=`Permutation importance is calculated on the untouched ${state.predictionYear} June–September holdout. Positive values indicate performance loss after shuffling; values near or below zero indicate negligible or unstable independent contribution.`;
   renderYearImportance();
 }
 
@@ -941,15 +939,6 @@ function renderYearImportance() {
   document.querySelector("#count-importance-title").textContent=`Permutation importance · ${state.predictionYear} holdout`;
   renderRFImportance("presence-importance",presenceRows,"#76519a","Decrease in average precision");
   renderRFImportance("abundance-importance",countRows,"#4c88b5","Increase in MAE");
-}
-
-function renderModelComparison() {
-  const labels={environment:"Environment",environment_landscape_area:"+ Landscape + area",environment_landscape_county:"+ County proxy",environment_landscape_town:"+ Town proxy"};
-  const rows=state.modelComparison.slice().sort((a,b)=>a.average_precision-b.average_precision);
-  Plotly.react("model-comparison-chart",[
-    {type:"bar",orientation:"h",name:"Average precision",y:rows.map(row=>labels[row.model]||row.model),x:rows.map(row=>row.average_precision),marker:{color:"#76519a"}},
-    {type:"scatter",mode:"markers",name:"ROC AUC",y:rows.map(row=>labels[row.model]||row.model),x:rows.map(row=>row.roc_auc),marker:{color:"#237b68",size:10,symbol:"diamond"}},
-  ],{margin:{l:135,r:20,t:35,b:55},paper_bgcolor:"transparent",plot_bgcolor:"transparent",font:{family:"Manrope, sans-serif",color:"#122623",size:10},xaxis:{title:"Holdout score",range:[0,1],gridcolor:"rgba(18,38,35,.12)"},legend:{orientation:"h",x:0,y:1.16}}, {responsive:true,displayModeBar:false});
 }
 
 function renderPredictionErrors() {
@@ -1083,7 +1072,7 @@ async function initialize() {
     state.rollingCountImportance=coerceModelRows(parseCsv(rollingCountImportanceText),["model","predictor","scoring"]);
     state.rfMetadata=rfMetadata;state.rollingMetadata=rollingMetadata;
     renderSummary(); drawMap(); populateControls(); populateCorrelationControls(); renderSelectedTown(); renderMetrics(); renderCorrelation();renderPrediction();
-    renderModelComparison();updateYearSpecificModelPanels();
+    updateYearSpecificModelPanels();
     document.querySelector("#data-version").textContent = metadata?.data_version || "monthly observation export";
     document.querySelector("#generated-at").textContent = metadata?.generated_at_utc ? new Date(metadata.generated_at_utc).toLocaleDateString("en-US",{year:"numeric",month:"short",day:"numeric"}) : "—";
     document.querySelector("#loading").classList.add("is-hidden");
