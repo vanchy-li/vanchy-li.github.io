@@ -2,18 +2,39 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>WNV 演讲提词器</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#141a18;color:#f6f5ed;font:16px system-ui}header{position:sticky;top:0;z-index:1;background:#141a18;border-bottom:1px solid #46514b;padding:1rem;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}button,select{font:inherit;padding:.55em .8em;border:1px solid #74837a;border-radius:.45em;color:inherit;background:#24342d}button{cursor:pointer}#listen{background:#ffca79;color:#20180b}#status{color:#c9d4cc}main{max-width:960px;margin:auto;padding:2rem 1.5rem 45vh;font-size:clamp(22px,4vw,38px);line-height:1.55}h2{font-size:.78em;color:#ffca79;scroll-margin-top:7rem}p{padding:.1em .35em;margin:.5em 0 1em;border-left:4px solid transparent;cursor:pointer}p.current{border-color:#ffca79;background:#242c28}.cue{font-size:.61em;color:#b3c3b9;margin-top:.65rem}.spoken{background:#ffca79;color:#20180b;border-radius:.12em}button:focus-visible,select:focus-visible,p:focus-visible{outline:2px solid #ffca79}
+
+header { padding-top: max(.75rem, env(safe-area-inset-top)); }
+#slides { width: 100%; text-overflow: ellipsis; }
+.slide-picker, #status { flex-basis: 100%; min-width: 0; }
+.rehearsal { flex-basis: 100%; }
+.rehearsal summary { cursor: pointer; }
+.rehearsal-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding-top: .5rem; }
+.rehearsal-controls audio { width: min(100%, 310px); }
+@media (max-width: 600px) {
+  header { gap: .35rem; padding-left: max(.6rem, env(safe-area-inset-left)); padding-right: max(.6rem, env(safe-area-inset-right)); }
+  header button, header select { min-height: 44px; }
+  #listen { flex: 1 0 42%; }
+  #status, .rehearsal { font-size: .78rem; }
+  main { padding: 1rem max(.6rem, env(safe-area-inset-right)) 48vh max(.6rem, env(safe-area-inset-left)); font-size: 26px; line-height: 1.48; }
+}
 </style>
 <header>
-<button id="listen">开始跟读</button><button id="prev">↑ 上一段</button><button id="next">↓ 下一段</button>
-<button id="read">朗读当前段落起</button><button id="read-stop" disabled>停止朗读</button>
-<label>英文音色 <select id="voice"><option value="">浏览器默认</option></select></label>
-<label>幻灯片 <select id="slides"></select></label><button id="size">字号 ＋</button>
-<span id="status" role="status">点击任意段落定位</span>
-<div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;width:100%"><audio controls preload="none" src="wnv-current-read.m4a" aria-label="最新英文讲稿录音"></audio><a href="wnv-current-read.m4a" download style="color:#ffca79">下载音频</a></div>
+<button id="listen">开始跟读</button><button id="prev">↑ 上一段</button><button id="next">↓ 下一段</button><button id="size" aria-label="调整字号">A＋</button>
+<label class="slide-picker"><select id="slides" aria-label="跳转到幻灯片"></select></label>
+<span id="status" role="status">点词定位 · ↑ / ↓ 翻段</span>
+<details class="rehearsal">
+  <summary>朗读与练习音频</summary>
+  <div class="rehearsal-controls">
+    <button id="read">朗读当前段落起</button><button id="read-stop" disabled>停止朗读</button>
+    <label>英文音色 <select id="voice"><option value="">浏览器默认</option></select></label>
+    <audio controls preload="none" src="wnv-current-read.m4a" aria-label="最新英文讲稿录音"></audio>
+    <a href="wnv-current-read.m4a" download>下载音频</a>
+  </div>
+</details>
 </header>
 <main lang="en"></main>
 <script id="script" type="text/plain">
@@ -176,13 +197,23 @@ for (const line of document.querySelector('#script').textContent.trim().split('\
       p.append(line.slice(offset, match.index));
       const span = document.createElement('span');
       span.textContent = match[0];
+      span.dataset.word = tokens.length;
       p.append(span);
       tokens.push({ word: normalize(match[0]), span, index, offset: match.index });
       offset = match.index + match[0].length;
     }
     p.append(line.slice(offset));
     p.tabIndex = 0;
-    p.onclick = () => jump(index);
+    p.onclick = event => {
+      const word = event.target.closest('[data-word]');
+      jump(index, !word);
+      if (word) {
+        cursor = Number(word.dataset.word);
+        painted = word;
+        painted.classList.add('spoken');
+        word.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+    };
     p.onkeydown = event => { if (event.key === 'Enter') jump(index); };
     main.append(p);
     paragraphs.push({ p, slide, start });
@@ -218,7 +249,7 @@ slides.onchange = () => jump(starts[Number(slides.value)]);
 document.querySelector('#prev').onclick = () => jump(current - 1);
 document.querySelector('#next').onclick = () => jump(current + 1);
 let sizeIndex = 0;
-document.querySelector('#size').onclick = () => { sizeIndex = (sizeIndex + 1) % 3; main.style.fontSize = [ '', '46px', '56px' ][sizeIndex]; };
+document.querySelector('#size').onclick = () => { sizeIndex = (sizeIndex + 1) % 3; main.style.fontSize = [ '', '32px', '38px' ][sizeIndex]; };
 document.addEventListener('keydown', event => {
   if (event.target.closest('button,select')) return;
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -227,6 +258,27 @@ document.addEventListener('keydown', event => {
   }
 });
 jump(0, false);
+let screenLock;
+let screenLockPending = false;
+async function keepScreenOn() {
+  if (!active || screenLock || screenLockPending || document.hidden) return;
+  screenLockPending = true;
+  try {
+    const lock = await navigator.wakeLock?.request('screen');
+    if (!lock) return;
+    if (!active) {
+      await lock.release();
+      return;
+    }
+    screenLock = lock;
+    lock.addEventListener('release', () => { if (screenLock === lock) screenLock = null; });
+  } catch {
+    // Follow-along still works when the device manages its own screen timeout.
+  } finally {
+    screenLockPending = false;
+  }
+}
+document.addEventListener('visibilitychange', keepScreenOn);
 const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
 if (!Speech) {
   listen.disabled = true;
@@ -238,6 +290,7 @@ if (!Speech) {
   recognition.interimResults = true;
   function stop(message) {
     active = false;
+    screenLock?.release().catch(() => {});
     listen.textContent = '开始跟读';
     status.textContent = message;
   }
@@ -275,6 +328,7 @@ if (!Speech) {
     } else {
       stopReading();
       active = true;
+      keepScreenOn();
       listen.textContent = '暂停跟读';
       status.textContent = '正在启动麦克风…';
       start();
