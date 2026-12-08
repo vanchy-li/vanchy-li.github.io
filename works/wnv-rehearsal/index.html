@@ -86,8 +86,8 @@ First, what's the chance that at least one positive sample will be reported? A R
 > Reveal Stage 2
 Second, if at least one positive sample is reported, how many should we expect? A separate Random Forest regressor estimates the count. It learns from town-months with at least one reported positive.
 > Reveal the formula, then the example
-Multiply those estimates to get the expected count. Here, a 25 percent chance of any positive report, times two samples when there is one, gives an expected count of half a sample per town-month.
-So we now have three numbers. The reported count comes from surveillance. The chance comes from Stage 1. The expected count comes from both stages together. Half a sample is an expected count, not a probability.
+Multiply those estimates to get the expected count. Here, for example, a 25 percent chance of any positive report, times twenty samples when there is one, gives an expected count of five samples per town-month.
+So we now have three numbers. The reported count comes from surveillance. The chance comes from Stage 1. The expected count comes from both stages together. Five samples is an expected count, not a probability.
 # 9 · How well did it work in years the model hadn't seen? · 7:35–8:45
 How well did the model work in years it hadn't seen?
 > Reveal the training and testing years
@@ -95,7 +95,7 @@ We tested the model on 2024, 2025, and 2026 in turn. For the 2025 test, every tr
 > Reveal the example pair
 For the chance, Stage 1, ROC AUC tells us how well the model ranks town-months. Imagine picking one town-month with a reported positive and one with zero. How often does the model score the positive one higher? Tied scores count as half.
 > Reveal the AUC summary
-Across the three held-out years, AUC was about 0.83 to 0.85. That's roughly five out of six comparisons.
+Across the three held-out years, AUC was about 0.83 to 0.85. That's roughly five out of six comparisons. In other words, in about five out of six pairs, the model gave the higher score to the town-month that actually had a positive report.
 Part three: what these forecasts look like next to the reports.
 # 10 · Where did forecasts and reports agree? · 8:45–10:00
 > Start with 2025. Point to each legend.
@@ -114,14 +114,14 @@ That's one kind of gap. Now the other kind, where reports exceeded the expected 
 New map, new number. The previous map showed the chance of any positive report. This one shows the expected count from both stages. For each town, I added the four monthly expected counts and compared that sum with the number of positive samples reported over the same months. Darker orange shows a bigger gap.
 In Boston, for example, the model expected about twelve positive samples from June through September. Surveillance reported fifty-five. That's forty-three more than the forecast, even though Boston ranked high on the chance map.
 > Optional: switch to 2024 and 2026. The largest gaps were Brockton and Worcester, respectively.
-The largest gap shifts from year to year. A town can rank high for the chance of any report and still have more positive samples than the model expected. Let's go to the dashboard, where you can look up a specific town and month.
+The largest gap shifts from year to year. A town can rank high for the chance of any report and still have more positive samples than the model expected. Part of this gap may come from sampling effort, which the model doesn't include. Boston may simply have set more traps and tested more samples. So we can't draw firm conclusions from this gap alone, but adding sampling effort is the next thing I'd like to test in the model. Let's go to the dashboard, where you can look up a specific town and month.
 # 13 · A short dashboard walkthrough · 11:50–13:05
 > Start on Observed detections
-The dashboard brings all of this together in three sections. First, you can see what surveillance reported. Choose a year and month range, then select a town or county to see how reports changed over the season.
+The dashboard brings all of this together in three sections. First, you can see what surveillance reported. The dashboard opens on 2025. Choose a month range, then select a town or county to see how reports changed over the season.
 > Advance once to Environmental relationships. This view is the optional cut.
 Next, you can explore how those reports relate to environmental conditions. Here's an example using mean air temperature. The plot on the left shows town-level data, and the one on the right shows county-level data. The relationship can look different depending on the scale.
 > Advance again to Model predictions and evaluation
-Finally, choose a held-out year, say 2025, to see what the model predicted. This map shows the chance of a reported positive, and the panel next to it compares expected and reported counts. You can also highlight towns with high forecasts and zero reports.
+Finally, the model predictions open on the 2025 holdout. This map shows the chance of a reported positive, and the panel next to it compares expected and reported counts. You can also highlight towns with high forecasts and zero reports.
 > If you interacted with the dashboard, use the slide navigation control to advance
 # 14 · Surveillance effort remains the central limitation · 13:05–13:45
 > Reveal what the model estimates, then what it cannot estimate

@@ -156,9 +156,13 @@
       <h1 class="title">Where might reported West Nile Virus-positive mosquito detections occur in Massachusetts?</h1>
       <p class="author">Vanchy Li | Clark University</p>
       <p class="cover-affiliation">PhD Candidate · Graduate School of Geography</p>
+      <p class="cover-affiliation">Advisor: Florencia Sangermano, Associate Professor of Geography</p>
       <p class="date">2026-12-08</p>
     </div>
-    <img class="cover-clark-logo" src="figures/clark-cover-logo.png" alt="Clark University">
+    <div class="cover-logos">
+      <img class="cover-clark-logo" src="figures/clark-cover-logo.png" alt="Clark University">
+      <img class="cover-nmca-logo" src="figures/nmca-cover-logo.png" alt="Northeastern Mosquito Control Association">
+    </div>
     <div class="opening-cover-map" role="img" aria-label="Massachusetts silhouette"></div>
   </div>
 </section>
@@ -466,9 +470,9 @@
 <div class="model-example fragment" data-fragment-index="3">
   <div><strong>25%</strong><span>Chance of a positive report</span></div>
   <span class="model-example-operator">×</span>
-  <div><strong>2</strong><span>Typical count when positive</span></div>
+  <div><strong>20</strong><span>Example count when positive</span></div>
   <span class="model-example-operator">=</span>
-  <div><strong>0.5</strong><span>Expected positive samples per town-month</span></div>
+  <div><strong>5</strong><span>Expected positive samples per town-month</span></div>
 </div>
 <aside class="notes">
 <p>For each August town-month, the model asks two questions. A town-month can have zero reported-positive samples, one, or more than one.</p>
@@ -477,10 +481,9 @@
 <p>[Reveal Stage 2.]</p>
 <p>Second, if at least one positive sample is reported, how many should we expect? A separate Random Forest regressor estimates the count. It learns from town-months with at least one reported positive.</p>
 <p>[Reveal the formula, then the example.]</p>
-<p>Multiply those estimates to get the expected count. Here, a 25 percent chance of any positive report, times two samples when there is one, gives an expected count of half a sample per town-month.</p>
-<p>Think of four comparable town-months. We’d expect about one to have a positive report, with two positive samples on average. Spread those two samples across all four, and you get half a sample per town-month.</p>
-<p>So we now have three numbers. The reported count comes from surveillance. The chance comes from Stage 1. The expected count comes from both stages together. Half a sample is an expected count, not a probability.</p>
-<p>Background (not spoken): Stage 1 estimates the probability of any reported positive. Stage 2 estimates the expected count conditional on a positive report. Multiplying the outputs produces the overall expected count. Example: a 25% chance times about 2 samples gives 0.5 expected positives. Across 2014–2026, town-months with a positive report averaged about 2 samples (median 1), so most expected counts are well below 1. Both stages use Random Forest models <span class="citation" data-cites="breiman2001">(<a href="#/references" role="doc-biblioref" onclick="">Breiman 2001</a>)</span>.</p>
+<p>Multiply those estimates to get the expected count. Here, for example, a 25 percent chance of any positive report, times twenty samples when there is one, gives an expected count of five samples per town-month.</p>
+<p>So we now have three numbers. The reported count comes from surveillance. The chance comes from Stage 1. The expected count comes from both stages together. Five samples is an expected count, not a probability.</p>
+<p>Background (not spoken): Stage 1 estimates the probability of any reported positive. Stage 2 estimates the expected count conditional on a positive report. Multiplying the outputs produces the overall expected count. The slide uses 20 samples as an illustrative conditional count. Across 2014–2026, town-months with a positive report averaged about 2 samples (median 1). Both stages use Random Forest models <span class="citation" data-cites="breiman2001">(<a href="#/references" role="doc-biblioref" onclick="">Breiman 2001</a>)</span>.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -545,7 +548,7 @@
 <p>[Reveal the example pair.]</p>
 <p>For the chance, Stage 1, ROC AUC tells us how well the model ranks town-months. Imagine picking one town-month with a reported positive and one with zero. How often does the model score the positive one higher? Tied scores count as half.</p>
 <p>[Reveal the AUC summary.]</p>
-<p>Across the three held-out years, AUC was about 0.83 to 0.85. That’s roughly five out of six comparisons.</p>
+<p>Across the three held-out years, AUC was about 0.83 to 0.85. That’s roughly five out of six comparisons. In other words, in about five out of six pairs, the model gave the higher score to the town-month that actually had a positive report.</p>
 <p>Part three: what these forecasts look like next to the reports.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
@@ -697,7 +700,7 @@
 <p>New map, new number. The previous map showed the chance of any positive report. This one shows the expected count from both stages. For each town, I added the four monthly expected counts and compared that sum with the number of positive samples reported over the same months. Darker orange shows a bigger gap.</p>
 <p>In Boston, for example, the model expected about twelve positive samples from June through September. Surveillance reported fifty-five. That’s forty-three more than the forecast, even though Boston ranked high on the chance map.</p>
 <p>[Optional: switch to 2024 and 2026. The largest gaps were Brockton and Worcester, respectively.]</p>
-<p>The largest gap shifts from year to year. A town can rank high for the chance of any report and still have more positive samples than the model expected. Let’s go to the dashboard, where you can look up a specific town and month.</p>
+<p>The largest gap shifts from year to year. A town can rank high for the chance of any report and still have more positive samples than the model expected. Part of this gap may come from sampling effort, which the model doesn’t include. Boston may simply have set more traps and tested more samples. So we can’t draw firm conclusions from this gap alone, but adding sampling effort is the next thing I’d like to test in the model. Let’s go to the dashboard, where you can look up a specific town and month.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -811,11 +814,11 @@
 </script>
 <aside class="notes">
 <p>[Start on Observed detections.]</p>
-<p>The dashboard brings all of this together in three sections. First, you can see what surveillance reported. Choose a year and month range, then select a town or county to see how reports changed over the season.</p>
+<p>The dashboard brings all of this together in three sections. First, you can see what surveillance reported. The dashboard opens on 2025. Choose a month range, then select a town or county to see how reports changed over the season.</p>
 <p>[Advance once to Environmental relationships. (Optional cut if running long.)]</p>
 <p>Next, you can explore how those reports relate to environmental conditions. Here’s an example using mean air temperature. The plot on the left shows town-level data, and the one on the right shows county-level data. The relationship can look different depending on the scale.</p>
 <p>[Advance again to Model predictions and evaluation.]</p>
-<p>Finally, choose a held-out year, say 2025, to see what the model predicted. This map shows the chance of a reported positive, and the panel next to it compares expected and reported counts. You can also highlight towns with high forecasts and zero reports.</p>
+<p>Finally, the model predictions open on the 2025 holdout. This map shows the chance of a reported positive, and the panel next to it compares expected and reported counts. You can also highlight towns with high forecasts and zero reports.</p>
 <p>[If you interacted with the dashboard, use the slide navigation control to advance.]</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {

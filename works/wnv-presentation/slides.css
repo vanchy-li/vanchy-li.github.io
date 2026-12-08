@@ -939,10 +939,14 @@
   background: white;
 }
 .reveal .opening-cover-copy .cover-affiliation { font-size: .56em; margin: 0; }
-.reveal .cover-clark-logo {
+.reveal .cover-logos {
   position: absolute;
   right: 2%;
   bottom: 3%;
-  width: 190px;
-  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 20px;
 }
+.reveal .cover-logos img { display: block; margin: 0; }
+.reveal .cover-clark-logo { width: 190px; }
+.reveal .cover-nmca-logo { width: 90px; }

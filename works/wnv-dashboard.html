@@ -26,7 +26,7 @@
         <a href="#evaluation">Predictions</a>
       <a href="#methods">Methods</a>
     </nav>
-    <span class="data-badge"><i></i> <span id="header-year">2026</span> view</span>
+    <span class="data-badge"><i></i> <span id="header-year">2025</span> view</span>
   </header>
 
   <main>
@@ -64,7 +64,7 @@
       </div>
 
       <div class="timeline" aria-label="Monthly observation timeline">
-        <div class="timeline-current"><span id="timeline-year">2026</span><strong id="timeline-month">September</strong></div>
+        <div class="timeline-current"><span id="timeline-year">2025</span><strong id="timeline-month">September</strong></div>
         <div class="timeline-range-controls">
           <label><span>Range start · <strong id="month-start-label">September</strong></span><div class="timeline-slider-stack"><input id="month-start-slider" type="range" min="0" max="3" step="1" value="3" aria-label="Select range start month"><div class="timeline-slider-labels" aria-hidden="true"><i>Jun</i><i>Jul</i><i>Aug</i><i>Sep</i></div></div></label>
           <label><span>Range end · <strong id="month-end-label">September</strong></span><div class="timeline-slider-stack"><input id="month-end-slider" type="range" min="0" max="3" step="1" value="3" aria-label="Select range end month"><div class="timeline-slider-labels" aria-hidden="true"><i>Jun</i><i>Jul</i><i>Aug</i><i>Sep</i></div></div></label>
@@ -141,14 +141,14 @@
         <p id="evaluation-copy">The two-stage Random Forest uses previous-month environmental conditions, prior-year landscape, municipality area, and county identity. Choose a year to inspect its untouched rolling temporal holdout.</p>
       </div>
       <div class="prediction-controls">
-        <label><span>Holdout year</span><select id="prediction-year"><option value="2024">2024</option><option value="2025">2025</option><option value="2026" selected>2026</option></select></label>
+        <label><span>Holdout year</span><select id="prediction-year"><option value="2024">2024</option><option value="2025" selected>2025</option><option value="2026">2026</option></select></label>
         <label><span>Map display</span><select id="prediction-metric"><option value="probability">Detection probability</option><option value="expected">Expected reported-positive count</option><option value="agreement">Observed–predicted agreement</option><option value="high-zero">High forecast, zero reports</option></select></label>
-        <div><span>Holdout period</span><strong id="prediction-period">September 2026</strong></div>
+        <div><span>Holdout period</span><strong id="prediction-period">June–September 2025</strong></div>
         <div><span>Decision threshold</span><strong id="prediction-threshold">—</strong></div>
         <div><span>Selected model</span><strong id="prediction-model-name">—</strong></div>
       </div>
       <div class="prediction-timeline" aria-label="Model prediction month range">
-        <div class="prediction-timeline-current"><span id="prediction-timeline-year">2026</span><strong id="prediction-timeline-period">June–September</strong></div>
+        <div class="prediction-timeline-current"><span id="prediction-timeline-year">2025</span><strong id="prediction-timeline-period">June–September</strong></div>
         <div class="prediction-range-controls">
           <label><span>Range start · <strong id="prediction-month-start-label">June</strong></span><div class="timeline-slider-stack"><input id="prediction-month-start-slider" type="range" min="0" max="3" step="1" value="0" aria-label="Select prediction range start month"><div class="timeline-slider-labels" aria-hidden="true"><i>Jun</i><i>Jul</i><i>Aug</i><i>Sep</i></div></div></label>
           <label><span>Range end · <strong id="prediction-month-end-label">September</strong></span><div class="timeline-slider-stack"><input id="prediction-month-end-slider" type="range" min="0" max="3" step="1" value="3" aria-label="Select prediction range end month"><div class="timeline-slider-labels" aria-hidden="true"><i>Jun</i><i>Jul</i><i>Aug</i><i>Sep</i></div></div></label>
@@ -184,13 +184,13 @@
         <div><span>STAGE 2</span><strong>Conditional-count Random Forest</strong><small>Count when a positive report occurs</small></div><i>→</i>
         <div><span>OUTPUT</span><strong>Expected reported-positive count</strong><small>Probability × conditional count</small></div>
       </div>
-      <p id="importance-note" class="importance-note">Permutation importance is calculated only on the 2026 holdout.</p>
+      <p id="importance-note" class="importance-note">Permutation importance is calculated on the 2025 holdout.</p>
       <div class="importance-grid" id="importance-grid">
         <article class="chart-card"><div><span>PRESENCE MODEL</span><h3 id="presence-importance-title">Permutation importance</h3></div><div id="presence-importance" class="importance-chart"></div></article>
         <article class="chart-card"><div><span>CONDITIONAL COUNT MODEL</span><h3 id="count-importance-title">Permutation importance</h3></div><div id="abundance-importance" class="importance-chart"></div></article>
       </div>
       <div class="model-review-grid">
-        <article class="chart-card error-card"><div><span>ERROR INSPECTION</span><h3 id="prediction-error-title">Largest 2026 disagreements</h3></div><div class="error-table-wrap"><table><thead><tr><th>Town</th><th>Month</th><th>Observed</th><th>Expected</th><th>Class</th></tr></thead><tbody id="prediction-error-table"></tbody></table></div></article>
+        <article class="chart-card error-card"><div><span>ERROR INSPECTION</span><h3 id="prediction-error-title">Largest 2025 disagreements</h3></div><div class="error-table-wrap"><table><thead><tr><th>Town</th><th>Month</th><th>Observed</th><th>Expected</th><th>Class</th></tr></thead><tbody id="prediction-error-table"></tbody></table></div></article>
       </div>
     </section>
 
@@ -215,5 +215,23 @@
   <footer><p>Vanchy Li · Geospatial researcher</p><div><a href="../works.html">Research</a><a href="#top">Back to top ↑</a></div></footer>
   <div id="loading" class="loading" role="status">Loading validated dashboard data…</div>
   <script src="js/wnv-dashboard-v2.js?v=high-zero-2"></script>
+  <script>
+    // Set the holdout before the dashboard finishes loading its data.
+    state.predictionYear = Number(document.querySelector("#prediction-year").value);
+
+    // Observations and Environmental relationships share the year range.
+    const defaultObservationYear = "2025";
+    const dashboardLoading = document.querySelector("#loading");
+    const initialYearObserver = new MutationObserver(() => {
+      if (!dashboardLoading.classList.contains("is-hidden")) return;
+      initialYearObserver.disconnect();
+      const start = document.querySelector("#year-start-select");
+      const end = document.querySelector("#year-end-select");
+      if (!Array.from(start.options).some(option => option.value === defaultObservationYear)) return;
+      start.value = end.value = defaultObservationYear;
+      start.dispatchEvent(new Event("change"));
+    });
+    initialYearObserver.observe(dashboardLoading, { attributes: true, attributeFilter: ["class"] });
+  </script>
 </body>
 </html>
