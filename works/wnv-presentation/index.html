@@ -498,56 +498,6 @@
           display:block!important;
       }</style></aside>
 </section>
-<section id="how-close-were-the-count-forecasts" class="slide level2 count-forecast-slide">
-<h2>How close were the count forecasts?</h2>
-<div class="count-examples fragment" data-fragment-index="0">
-  <h3>Illustrative examples</h3>
-  <div class="count-example-pair">
-    <div><h4>When 0 samples are reported</h4><p>Predict 0 → miss by 0<br>Predict 1 → miss by 1</p></div>
-    <div><h4>When 10 samples are reported</h4><p>Predict 0 → miss by <strong>10</strong><br>Predict 7 → miss by 3</p></div>
-  </div>
-</div>
-<div class="count-results fragment" data-fragment-index="1">
-  <h3>2025 holdout</h3>
-
-<table class="caption-top">
-<thead>
-<tr class="header">
-<th data-quarto-table-cell-role="th" scope="col">Error measure</th>
-<th data-quarto-table-cell-role="th" scope="col">Always predict zero</th>
-<th data-quarto-table-cell-role="th" scope="col">Combined model</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<th data-quarto-table-cell-role="th" scope="row">MAE</th>
-<td class="count-lower">0.32</td>
-<td>0.37</td>
-</tr>
-<tr class="even">
-<th data-quarto-table-cell-role="th" scope="row">RMSE</th>
-<td>1.31</td>
-<td class="count-lower">1.11</td>
-</tr>
-</tbody>
-</table>
-
-</div>
-<p class="count-takeaway fragment" data-fragment-index="2">MAE counts each sample of error equally. RMSE gives larger misses more weight.</p>
-<aside class="notes">
-<p>For each town-month, multiply the Stage 1 probability by the Stage 2 expected count given a positive report. Compare the result with the reported count and with an always-zero forecast across the same 1,404 town-months. The zero forecast had lower MAE and the combined model had lower RMSE in all three holdouts.</p>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
 <section id="where-did-forecasts-and-reports-agree" class="slide level2 agreement-slide">
 <h2>Where did forecasts and reports agree?</h2>
 <div id="holdout-agreement">
@@ -629,6 +579,52 @@
 </script>
 <aside class="notes">
 <p>These are towns in the statewide top 10% of mean monthly detection probability that reported zero positives all season: 7 in 2024, 5 in 2025, and 8 in 2026. This doesn’t mean the model was right and surveillance was wrong. It’s a short list for checking whether sampling occurred there.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="where-did-the-model-underpredict-reported-counts" class="slide level2 agreement-slide">
+<h2>Where did the model underpredict reported counts?</h2>
+<div id="count-underprediction">
+  <div class="roc-controls" role="group" aria-label="Holdout year">
+    <button type="button" data-year="2024" aria-pressed="false">2024</button>
+    <button type="button" data-year="2025" aria-pressed="true">2025</button>
+    <button type="button" data-year="2026" aria-pressed="false">2026</button>
+    <p class="agreement-period" aria-live="polite">2025 holdout, June–September</p>
+  </div>
+  <img class="agreement-map" src="figures/count-underprediction-2025.png" alt="2025 municipal count gaps between June–September reported and predicted totals">
+  <p class="agreement-takeaway">Compare the reported season total with the sum of the monthly expected counts.</p>
+</div>
+<script>
+(() => {
+  const panel = document.querySelector("#count-underprediction");
+  const buttons = panel.querySelectorAll("button[data-year]");
+  const image = panel.querySelector("img");
+  const period = panel.querySelector(".agreement-period");
+  for (const button of buttons) {
+    button.addEventListener("click", () => {
+      const year = button.dataset.year;
+      image.src = "figures/count-underprediction-" + year + ".png";
+      image.alt = year + " municipal count gaps between June–September reported and predicted totals";
+      period.textContent = year + " holdout, June–September";
+      for (const option of buttons) option.setAttribute("aria-pressed", String(option === button));
+    });
+    button.addEventListener("keydown", event => {
+      if (event.key === " " || event.key === "Enter") event.stopPropagation();
+    });
+  }
+})();
+</script>
+<aside class="notes">
+<p>The preceding slide shows detection probabilities. Here we compare counts. For each town, add the monthly expected counts from June through September and compare that sum with the total reported over the same months. Orange shows where the reported total exceeded the forecast. Use the labeled town to read the expected count, reported count, and gap aloud.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -787,10 +783,60 @@
 <section id="reference-slides" class="slide level2 reference-divider">
 <h2>Reference slides</h2>
 <p class="reference-lead">Not presented in the talk. Click a topic to jump to it; press <strong>Esc</strong> for an overview of all slides.</p>
-<div class="reference-grid"><div><h3>Model performance</h3><ul><li><a href="#/roc-curves-for-the-three-held-out-years">ROC curves for the three held-out years</a></li><li><a href="#/future-year-holdouts-test-genuine-forecasting-performance">Future-year holdout performance</a></li><li><a href="#/future-year-suitability-and-holdout-performance">Future-year suitability maps</a></li><li><a href="#/temporal-thermal-and-landscape-variables-all-contribute">Variable importance</a></li></ul></div><div><h3>Data and patterns</h3><ul><li><a href="#/the-inputs-resolve-massachusetts-at-very-different-spatial-scales">Spatial resolution of inputs</a></li><li><a href="#/reported-detections-changed-markedly-by-year-and-place">Detections by year and place</a></li><li><a href="#/pooled-town-heterogeneity-reduces-correlation-strength">Correlation by spatial scale</a></li><li><a href="#/previous-month-predictors-dominate-county-specific-rankings">County predictor rankings</a></li><li><a href="#/county-seats-show-distinct-environmental-relationships">County-seat relationships</a></li></ul></div><div><h3>Takeaways</h3><ul><li><a href="#/surveillance-effort-remains-the-central-limitation">Limitations: surveillance effort</a></li><li><a href="#/three-findings-support-a-surveillance-dashboard">Three findings</a></li><li><a href="#/references">References</a></li></ul></div></div>
+<div class="reference-grid"><div><h3>Model performance</h3><ul><li><a href="#/how-close-were-the-count-forecasts">Count errors (MAE and RMSE)</a></li><li><a href="#/roc-curves-for-the-three-held-out-years">ROC curves for the three held-out years</a></li><li><a href="#/future-year-holdouts-test-genuine-forecasting-performance">Future-year holdout performance</a></li><li><a href="#/future-year-suitability-and-holdout-performance">Future-year suitability maps</a></li><li><a href="#/temporal-thermal-and-landscape-variables-all-contribute">Variable importance</a></li></ul></div><div><h3>Data and patterns</h3><ul><li><a href="#/the-inputs-resolve-massachusetts-at-very-different-spatial-scales">Spatial resolution of inputs</a></li><li><a href="#/reported-detections-changed-markedly-by-year-and-place">Detections by year and place</a></li><li><a href="#/pooled-town-heterogeneity-reduces-correlation-strength">Correlation by spatial scale</a></li><li><a href="#/previous-month-predictors-dominate-county-specific-rankings">County predictor rankings</a></li><li><a href="#/county-seats-show-distinct-environmental-relationships">County-seat relationships</a></li></ul></div><div><h3>Takeaways</h3><ul><li><a href="#/surveillance-effort-remains-the-central-limitation">Limitations: surveillance effort</a></li><li><a href="#/three-findings-support-a-surveillance-dashboard">Three findings</a></li><li><a href="#/references">References</a></li></ul></div></div>
 <p class="reference-back"><a href="#/where-should-we-look-more-closely">← Back to the closing slide</a></p>
 <aside class="notes">
 <p>End of the talk. Stop on the previous slide for Q&amp;A. These slides are for readers and for answering questions.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="how-close-were-the-count-forecasts" class="slide level2 count-forecast-slide">
+<h2>How close were the count forecasts?</h2>
+<div class="count-examples fragment" data-fragment-index="0">
+  <h3>Illustrative examples</h3>
+  <div class="count-example-pair">
+    <div><h4>When 0 samples are reported</h4><p>Predict 0 → miss by 0<br>Predict 1 → miss by 1</p></div>
+    <div><h4>When 10 samples are reported</h4><p>Predict 0 → miss by <strong>10</strong><br>Predict 7 → miss by 3</p></div>
+  </div>
+</div>
+<div class="count-results fragment" data-fragment-index="1">
+  <h3>2025 holdout</h3>
+
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th" scope="col">Error measure</th>
+<th data-quarto-table-cell-role="th" scope="col">Always predict zero</th>
+<th data-quarto-table-cell-role="th" scope="col">Combined model</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<th data-quarto-table-cell-role="th" scope="row">MAE</th>
+<td class="count-lower">0.32</td>
+<td>0.37</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th" scope="row">RMSE</th>
+<td>1.31</td>
+<td class="count-lower">1.11</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+<p class="count-takeaway fragment" data-fragment-index="2">MAE counts each sample of error equally. RMSE gives larger misses more weight.</p>
+<aside class="notes">
+<p>For each town-month, multiply the Stage 1 probability by the Stage 2 expected count given a positive report. Compare the result with the reported count and with an always-zero forecast across the same 1,404 town-months. The zero forecast had lower MAE and the combined model had lower RMSE in all three holdouts.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
