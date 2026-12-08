@@ -1,11 +1,80 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Weekly notes from Vanchy Li on geospatial research, maps, methods, and academic life."><link rel="canonical" href="https://vanchy-li.github.io/weekly-notes.html"><link rel="icon" href="./assets/favicon-vl.png" type="image/png"><link rel="stylesheet" href="./site.css?v=4"><title>Weekly Notes — Vanchy Li</title><style>.note-entry{border-top:1px solid var(--line);padding-top:1.5rem}.note-entry h2{font-size:clamp(1.9rem,3vw,3rem);line-height:1.08;letter-spacing:-.04em;margin:1rem 0 1.5rem}.note-entry p{max-width:62ch}.note-figure{margin:0 0 1.75rem}.note-figure img{display:block;width:100%;height:auto;border:1px solid var(--line)}.note-figure figcaption{font-size:.85rem;color:var(--moss);margin-top:.6rem}.note-entry .project-actions{margin-top:1.75rem}</style></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Weekly notes from Vanchy Li on geospatial research, maps, methods, and academic life."><link rel="canonical" href="https://vanchy-li.github.io/weekly-notes.html"><link rel="icon" href="./assets/favicon-vl.png" type="image/png"><link rel="stylesheet" href="./site.css?v=4"><title>Weekly Notes — Vanchy Li</title><style>.note-entry{border-top:1px solid var(--line);padding-top:1.5rem}.note-entry h2{font-size:clamp(1.9rem,3vw,3rem);line-height:1.08;letter-spacing:-.04em;margin:1rem 0 1.5rem}.note-entry p{max-width:62ch}.note-figure{margin:0 0 1.75rem}.note-figure img{display:block;width:100%;height:auto;border:1px solid var(--line)}.note-figure figcaption{font-size:.85rem;color:var(--moss);margin-top:.6rem}.note-entry .project-actions{margin-top:1.75rem}.note-entry h3{font-size:1.5rem;letter-spacing:-.02em;margin:2.25rem 0 .75rem}.note-entry h4{font-size:1.1rem;margin:1.5rem 0 .5rem}.note-entry ul,.note-entry ol{max-width:62ch;padding-left:1.25rem}.note-entry li{margin:.35rem 0}.note-entry+.note-entry{margin-top:3rem}</style></head>
 <body>
   <header class="site-header solid" data-header><a class="brand" href="./index.html" aria-label="Vanchy Li, home">VL<span>.</span></a><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="sr-only">Open navigation</span><span></span><span></span></button><nav id="site-nav" class="site-nav" aria-label="Primary navigation"><a href="./index.html">Home</a><a href="./works.html">Research</a><a href="./weekly-notes.html" aria-current="page">Weekly Notes</a><a href="./about.html">About</a></nav></header>
   <main>
     <section class="page-hero notes-hero section-pad"><p class="eyebrow">Weekly Notes</p><h1>Small observations, kept in motion.</h1><p>Brief notes on research, useful tools, maps, papers, teaching, and whatever I am learning that week.</p></section>
-    <section class="notes-section section-pad"><div class="notes-intro"><p class="eyebrow">Notebook</p><h2>A place for thinking in public.</h2><p>These notes will be shorter and less formal than research articles—useful ideas captured while they are still developing.</p></div><article class="note-entry" id="learning-by-building">
+    <section class="notes-section section-pad"><div class="notes-intro"><p class="eyebrow">Notebook</p><h2>A place for thinking in public.</h2><p>These notes will be shorter and less formal than research articles—useful ideas captured while they are still developing.</p></div><div class="notes-list"><article class="note-entry" id="preparing-wnv-talk">
+        <p class="note-date">December 8, 2026</p>
+        <h2>Preparing my WNV forecast talk for NMCA 2026</h2>
+        <figure class="note-figure"><img src="./assets/images/note-wnv-talk-prep.jpg" alt="Title slide: Where might reported West Nile Virus-positive mosquito detections occur in Massachusetts? Vanchy Li, Clark University, with an orange map of Massachusetts." width="1600" height="900" loading="lazy"><figcaption>The title slide, built in Quarto and presented straight from the browser.</figcaption></figure>
+        <p>This week I presented “<a href="https://vanchy-li.github.io/works/wnv-presentation/#/title-slide">Where Might Reported WNV-Positive Mosquito Detections Occur in Massachusetts?</a>” at the 72nd Northeastern Mosquito Control Association annual meeting in Mystic, CT. It was my first talk at a professional annual meeting. This note records how I built the analysis, the dashboard, the slides and the teleprompter, so I can reuse the workflow for my dissertation defense.</p>
+
+        <h3>Data and model</h3>
+        <h4>Finding the response variable</h4>
+        <p>The <a href="https://www.mass.gov/lists/arbovirus-surveillance-plan-and-historical-data">Massachusetts Department of Public Health</a> publishes the number of WNV-positive mosquito samples reported in each town. I used monthly counts per town for June through September, 2014 to 2026, excluding 2021.</p>
+        <p>The main lesson came before any modelling: <strong>a zero is ambiguous</strong>. A town with zero reported positives may have tested samples that all came back negative, or it may have collected few or no samples. The public data do not say which. So my outcome is the monthly count of <em>reported</em>-positive samples, and I kept that limitation visible through the whole talk.</p>
+        <h4>Downloading environmental variables with the GEE Python API</h4>
+        <p>I pulled three groups of predictors in Google Earth Engine's Python API and summarized each by municipality and month:</p>
+        <ul>
+          <li><strong>ERA5-Land</strong>: air temperature, vapor pressure and precipitation</li>
+          <li><strong>MODIS</strong>: land surface temperature and satellite indices for vegetation, built-up surfaces (the Visible Built-up Index my colleagues and I published) and surface water</li>
+          <li><strong>NLCD</strong>: annual land cover and landscape metrics, by town and year</li>
+        </ul>
+        <p>I also added the target month, town area and a county identifier, so the model can learn recurring seasonal and geographic patterns.</p>
+        <h4>Using last month to forecast next month</h4>
+        <p>To forecast August, I cannot use August's average temperature, because it is only known once August is over. So every prediction uses the previous month's weather and satellite measurements plus the prior year's land cover: <strong>July conditions in, August reports out.</strong> The same one-month step repeats for each town from June through September.</p>
+        <h4>Two-stage Random Forest</h4>
+        <ol>
+          <li><strong>Stage 1, classifier</strong>: the probability that a town-month has at least one reported positive (the “chance”).</li>
+          <li><strong>Stage 2, regressor</strong>: the expected number of positives, given at least one.</li>
+          <li><strong>Expected count</strong> = chance × count-if-positive. For example, a 25% chance times 20 samples gives an expected count of 5.</li>
+        </ol>
+        <h4>Testing on years the model had not seen</h4>
+        <p>I held out 2024, 2025 and 2026 in turn, training only on earlier years each time. ROC AUC for the chance was about <strong>0.83 to 0.85</strong>. For a non-technical audience I put it this way: pick one town-month with a reported positive and one without, and the model scores the positive one higher in about five of six pairs.</p>
+        <p>The maps then showed two kinds of gaps. Some towns had a high forecast chance but zero reports (Easton in 2025). Others reported far more positives than expected (Boston in 2025: about 12 expected, 55 reported). Both point to the same missing variable: sampling effort.</p>
+
+        <h3>Presentation toolkit</h3>
+        <h4>Structuring the talk with MIT's “How to Speak”</h4>
+        <p>Before building any slides, I outlined the talk using Patrick Winston's MIT lecture <a href="https://www.youtube.com/watch?v=Unzc731iCUY">How to Speak</a>. The heuristics I leaned on:</p>
+        <ul>
+          <li><strong>Open with a promise, not a joke.</strong> Tell the audience in the first minute what they will be able to do by the end.</li>
+          <li><strong>Cycle the key idea.</strong> Say the main point several times, so anyone who drifts off can rejoin.</li>
+          <li><strong>Build a fence.</strong> Say how your idea differs from approaches the audience already knows.</li>
+          <li><strong>Use verbal punctuation.</strong> Mark transitions out loud (“Now the model”, “Here is the gap”) so people can see where the talk is going.</li>
+          <li><strong>End on contributions.</strong> The last slide lists what the work adds, not “Thank you” or “Questions?”</li>
+        </ul>
+        <h4><a href="https://vanchy-li.github.io/works/wnv-dashboard.html">Designing the dashboard</a></h4>
+        <p>I built the dashboard around the three questions a mosquito control district would ask, in that order:</p>
+        <ol>
+          <li><strong>What did surveillance report?</strong> Observed detections by town and month, opening on 2025, with a month-range filter and town or county selection.</li>
+          <li><strong>How do reports relate to the environment?</strong> Scatter plots of reports against conditions such as mean air temperature, side by side at town and county level, to show that the relationship can change with scale.</li>
+          <li><strong>What does the model predict, and how did it do?</strong> The chance map and expected-versus-reported counts for the holdout years, with a toggle to highlight towns that had high forecasts but zero reports.</li>
+        </ol>
+        <p>A QR code on the last slide opens the dashboard, so people could check their own towns during questions.</p>
+        <h4>Quarto slides instead of PowerPoint</h4>
+        <p>I wrote the slides in Quarto (reveal.js), which gave me three things PowerPoint could not:</p>
+        <ul>
+          <li><strong>The deck is a web page.</strong> I can present from any computer with a browser, with no file to copy.</li>
+          <li><strong>Press F for full screen.</strong></li>
+          <li><strong>The live dashboard sits inside the slides</strong>, so I could switch to it mid-talk without leaving the deck.</li>
+        </ul>
+        <h4><a href="https://vanchy-li.github.io/works/wnv-rehearsal/">A teleprompter with follow-along highlighting</a></h4>
+        <p>With ChatGPT's help I built a web teleprompter. It highlights the paragraph I am on and dims the ones already read, so I never lose my place. Stage cues (“Reveal July”, “Pause 2 seconds”) sit between paragraphs in a smaller color. A slide menu, timer and font-size buttons round it out, and a phone version fits a lectern. This helps a lot when presenting in a second language.</p>
+        <p>One weak spot: the pre-recorded text-to-speech practice audio sounded too robotic to be pleasant. Next time I will record my own voice for rehearsal.</p>
+
+        <h3>How it went and what's next</h3>
+        <p>This was my first talk at a professional annual meeting, and I gave it in English to a room of mostly native speakers. I finished on time and hit every point I planned. Nobody asked a question. That stung for a minute, but a quiet room at a regional practitioners' meeting is common, and it tells me more about how I framed the talk than about the work itself. Next time I will end with one concrete question for the audience, such as “Does your district track trap effort by town?” That gives practitioners an easy way in. The hallway and the banquet turned out to be where the real conversations happened.</p>
+        <h4>What I'd change</h4>
+        <ul>
+          <li><strong>Go off-script.</strong> The teleprompter got me through this talk. My dissertation defense in March 2027 needs to be delivered without a script, so I am switching to keyword prompts and rehearsing from structure, not memorized sentences.</li>
+          <li><strong>Put sampling effort into the model.</strong> The Easton and Boston gaps point to how many mosquitoes were collected and tested, not just to the environment. Adding trap counts or pools tested is the most important model upgrade.</li>
+          <li><strong>Better rehearsal audio.</strong> I will replace the robotic text-to-speech with recordings of my own voice and time each section.</li>
+          <li><strong>Speak to the audience's decisions.</strong> Lead with what a control district would do differently on Monday morning, then show the method.</li>
+        </ul>
+        <div class="project-actions"><a class="button" href="https://vanchy-li.github.io/works/wnv-presentation/#/title-slide">View the slides ↗</a><a class="button" href="https://vanchy-li.github.io/works/wnv-dashboard.html">Explore the dashboard ↗</a><a class="button" href="https://vanchy-li.github.io/works/wnv-rehearsal/">Open the teleprompter ↗</a></div>
+      </article><article class="note-entry" id="learning-by-building">
         <p class="note-date">December 6, 2026</p>
         <h2>Learning by building: a dashboard in an afternoon</h2>
         <figure class="note-figure"><img src="./assets/images/note-learning-by-building.jpg" alt="Left: the Monterey Road dashboard map with 64 coloured segments. Right: the walkthrough page showing a clickable grid of segments and one segment's score breakdown." width="1600" height="900" loading="lazy"><figcaption>Build first, then understand: the dashboard (left) and the method walkthrough (right).</figcaption></figure>
@@ -16,7 +85,7 @@
         <p>The same day, I was listening to <a href="https://www.goodreads.com/book/show/218319936-the-nvidia-way"><cite>The Nvidia Way</cite></a> by Tae Kim. Early on, Nvidia bet its first chip on a rendering approach of its own, but game developers had already settled on a different standard, and the company nearly went under. Its comeback chip did the opposite: it supported the games people were already playing and aimed squarely at what users cared about. That stuck with me. What I want to do isn't to invent something from scratch, but to start from a real need, a gap in the market or a line in a job description, and answer it with a working demo.</p>
         <p>So that's the plan: one small project at a time, each built around someone else's problem. Each one gives me something concrete to show in an application or share online, and each one teaches me a new method, a new dataset, or a better way to work with AI. Over time, I hope the body of work says more than any résumé line could.</p>
         <div class="project-actions"><a class="button" href="https://vanchy-li.github.io/coyote-crossings/">Explore the dashboard ↗</a><a class="button" href="https://vanchy-li.github.io/coyote-crossings/behind-the-map.html">Read the walkthrough ↗</a></div>
-      </article></section>
+      </article></div></section>
   </main>
   <footer class="site-footer"><p>Vanchy Li · Geospatial researcher</p><div><a href="./about.html#connect">Contact &amp; links</a><a href="#">Back to top ↑</a></div></footer><script src="./site.js"></script>
 </body></html>
