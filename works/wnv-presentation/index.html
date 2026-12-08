@@ -178,8 +178,18 @@
   </div>
 </div>
 <aside class="notes">
-<p>Reported-positive mosquito samples are the outcome the model learns to predict. The environmental conditions provide predictors. The maps and dashboard show the results.</p>
-<p>Promise (say it slowly): by the end, you’ll be able to read a prediction map, judge how it does in a year it hasn’t seen, and spot towns where surveillance deserves a closer look. First, let’s look at what the reports themselves show.</p>
+<p>(Title slide, said before this:) Hi everyone. I’m Vanchy Li, a PhD candidate in the Graduate School of Geography at Clark University. Today, I’ll try to answer one question. Where might reported West Nile virus–positive mosquito detections occur in Massachusetts? By the end of this talk, you’ll be able to do three things. Read a one-month-ahead prediction map. Explain how it performed in a year the model hadn’t seen. And identify where a closer look at the surveillance records might help.</p>
+<p>Here’s our route, in three parts. Part one, the data. Part two, the model. Part three, what the forecasts show, and how you can check them for your own towns.</p>
+<p>[Reveal reported-positive mosquito samples.]</p>
+<p>We start with mosquito surveillance records. These tell us how many samples were reported positive in each town and month.</p>
+<p>[Reveal environmental conditions.]</p>
+<p>And we link those counts with environmental conditions, like weather, satellite measurements, and land cover.</p>
+<p>[Reveal Random Forest.]</p>
+<p>The Random Forest model learns from earlier years how those conditions relate to what surveillance reports the following month.</p>
+<p>[Reveal prediction maps.]</p>
+<p>We put those forecasts on maps.</p>
+<p>[Reveal interactive dashboard.]</p>
+<p>And we put the maps in a dashboard where you can compare forecasts with reports for your own town. So, part one: what surveillance reported.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -220,7 +230,12 @@
 <script src="figures/observed_map_data.js"></script>
 <script src="observed-map.js"></script>
 <aside class="notes">
-<p>Play the monthly observations, stop on one month, and click a town with zero reported positives. The colors use the same count bins throughout. Advance to ask what zero means. Source: Massachusetts arbovirus surveillance <span class="citation" data-cites="massdph2026">(<a href="#/references" role="doc-biblioref" onclick="">Massachusetts Department of Public Health 2026</a>)</span>.</p>
+<p>[Click Play. Let several months advance while you speak.]</p>
+<p>I used publicly available data from the Massachusetts Department of Public Health. Each map shows the number of positive mosquito samples reported in each town for one month. We have four monthly counts per town per year, from June through September.</p>
+<p>The map covers 2014 through 2026, excluding 2021. The color scale stays fixed. Across these years, August had the most reported-positive samples statewide, followed by July. Keep July and August in mind; they’ll come back. You can also see repeated detections around Greater Boston and in Worcester.</p>
+<p>[Click Stop. Select a town with zero reported positives.]</p>
+<p>Here in central Massachusetts, many towns show zero reported positives.</p>
+<p>[Use the regular next-slide control to go to page 4.]</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -250,8 +265,17 @@
 <p class="zero-takeaway fragment" data-fragment-index="2">The reported count leaves both possibilities open.</p>
 <p class="zero-map-return"><a href="#/what-does-zero-mean" aria-label="Back to the observed-detection map">←</a></p>
 <aside class="notes">
-<p>Ask what the audience would conclude from zero reported positives, then pause before revealing each possibility.</p>
-<p>Return to the observed-detection map. For this study, I counted reported-positive mosquito samples for each town in June, July, August, and September. So each town could contribute four monthly counts per year. That’s the outcome we’re trying to forecast. The amount of sampling behind each count is still unknown.</p>
+<p>So here’s a question for you. If a town in your district reported zero positive samples for August, what would you conclude?</p>
+<p>[Pause. Count seven seconds silently. If someone answers, repeat it for the room.]</p>
+<p>[Reveal “Samples were tested.”]</p>
+<p>One possibility is that mosquitoes were collected and tested, and none of the samples came back positive.</p>
+<p>[Reveal “Little or no sampling.”]</p>
+<p>Another possibility is that few or no samples were collected.</p>
+<p>[Reveal the takeaway.]</p>
+<p>A reported count of zero leaves both possibilities open.</p>
+<p>[Use ← to return to page 3. Point to the sampling note.]</p>
+<p>So the outcome we forecast, or the response variable, is the monthly count of reported-positive mosquito samples. We don’t know how much sampling went into each count. Keep that in mind when we compare the forecasts with the reports.</p>
+<p>[Use → on page 3 to jump directly to page 5.]</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -272,7 +296,7 @@
   <div class="predictor-source era fragment" data-fragment-index="0">
     <div class="predictor-art weather" aria-hidden="true"></div>
     <h3>ERA5-Land</h3>
-    <p>Air temperature<br>Vapor pressure<br>Precipitation</p>
+    <p>Air temperature<br>Vapor pressure<br>Precipitation<br>Relative humidity</p>
   </div>
   <div class="predictor-source modis fragment" data-fragment-index="1">
     <div class="predictor-art satellite" aria-hidden="true"></div>
@@ -308,7 +332,16 @@
   </div>
 </div>
 <aside class="notes">
-<p>ERA5-Land supplies meteorological measures at a nominal Earth Engine pixel size of about 11.1 km <span class="citation" data-cites="munozsabater2021">(<a href="#/references" role="doc-biblioref" onclick="">Muñoz-Sabater et al. 2021</a>)</span>. MODIS provides land surface temperature and surface reflectance <span class="citation" data-cites="mod11a1 mod09ga">(<a href="#/references" role="doc-biblioref" onclick="">Wan et al. 2021</a>; <a href="#/references" role="doc-biblioref" onclick="">Vermote and Wolfe 2021</a>)</span>. VBI is the Visible Built-up Index published by Li, Zhang, and Sangermano <span class="citation" data-cites="li2026vbi">(<a href="#/references" role="doc-biblioref" onclick="">Li et al. 2026</a>)</span>. NLCD characterizes the landscape <span class="citation" data-cites="nlcd2021">(<a href="#/references" role="doc-biblioref" onclick="">U.S. Geological Survey and Dewitz 2023</a>)</span>. The model uses the previous month’s environmental variables and prior-year landscape values. The fourth group isn’t from a data product: the month and each town’s and county’s area and ID tell the model when and where a town-month falls, so it can learn seasonal and place-specific baselines.</p>
+<p>Part two, the model. First, what goes into the prediction?</p>
+<p>[Reveal ERA5-Land.]</p>
+<p>ERA5-Land gives us weather conditions, including air temperature, vapor pressure, and precipitation.</p>
+<p>[Reveal MODIS, then “Monthly by municipality.”]</p>
+<p>MODIS gives us land surface temperature and satellite indices for vegetation, built-up surfaces, and surface water. The built-up measure is the Visible Built-up Index, which my colleagues and I published. We summarize both weather and satellite measurements by municipality and month.</p>
+<p>[Reveal NLCD, then “Annual by municipality.”]</p>
+<p>The National Land Cover Database, or NLCD, gives us annual land cover and landscape metrics for each town.</p>
+<p>[Reveal “Time and space,” then its details.]</p>
+<p>We also include the target month, town area, and county identifier. These help the model learn recurring seasonal and geographic patterns. Some place-to-place differences may reflect how surveillance was conducted.</p>
+<p>Background (not spoken): ERA5-Land supplies meteorological measures at a nominal Earth Engine pixel size of about 11.1 km <span class="citation" data-cites="munozsabater2021">(<a href="#/references" role="doc-biblioref" onclick="">Muñoz-Sabater et al. 2021</a>)</span>. MODIS provides land surface temperature and surface reflectance <span class="citation" data-cites="mod11a1 mod09ga">(<a href="#/references" role="doc-biblioref" onclick="">Wan et al. 2021</a>; <a href="#/references" role="doc-biblioref" onclick="">Vermote and Wolfe 2021</a>)</span>. VBI is the Visible Built-up Index published by Li, Zhang, and Sangermano <span class="citation" data-cites="li2026vbi">(<a href="#/references" role="doc-biblioref" onclick="">Li et al. 2026</a>)</span>. NLCD characterizes the landscape <span class="citation" data-cites="nlcd2021">(<a href="#/references" role="doc-biblioref" onclick="">U.S. Geological Survey and Dewitz 2023</a>)</span>. The model uses the previous month’s environmental variables and prior-year landscape values. The fourth group isn’t from a data product: the month and each town’s and county’s area and ID tell the model when and where a town-month falls, so it can learn seasonal and place-specific baselines.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -339,7 +372,14 @@
 </div>
 <p class="forecast-question fragment" data-fragment-index="2">Could we use August’s observed average air temperature?</p>
 <aside class="notes">
-<p>Pause after asking the question. The observed August monthly average becomes available after the target month. Last click: the check marks July measurements as what the model actually uses.</p>
+<p>[Reveal “Forecast for August,” then August and its temperature illustration.]</p>
+<p>Now, let’s imagine we’re about to enter August and want to forecast the month ahead.</p>
+<p>[Reveal the question.]</p>
+<p>Could we use, for example, August’s observed average air temperature?</p>
+<p>[Pause two seconds. Rhetorical; don’t wait for answers.]</p>
+<p>We’d have to wait until August was over to know that average.</p>
+<p>[Reveal July and its measurements. Click again for the green check.]</p>
+<p>So we use July’s measurements. That gives us an input from before the month we’re trying to predict.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -379,7 +419,12 @@
 </div>
 <p class="forecast-takeaway fragment" data-fragment-index="2">One month ahead for each municipality</p>
 <aside class="notes">
-<p>So the rule is simple: July in, August out. Weather and satellite measurements from the previous month, plus last year’s land cover, predict the next month’s reported-positive samples for every town. Keep July → August in mind; it comes back at the end.</p>
+<p>[Reveal the July box.]</p>
+<p>On this side, we have July’s weather and satellite measurements, along with land cover from the prior year.</p>
+<p>[Reveal the arrow and August box together.]</p>
+<p>On the other side, we have the forecast for August’s reported-positive mosquito samples.</p>
+<p>[Reveal the one-month-ahead line.]</p>
+<p>We repeat that one-month step for each municipality from June through September. July conditions in, August reports out.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -426,7 +471,16 @@
   <div><strong>0.5</strong><span>Expected positive samples per town-month</span></div>
 </div>
 <aside class="notes">
-<p>Stage 1 estimates the probability of any reported positive. Stage 2 estimates the expected count conditional on a positive report. Multiplying the outputs produces the overall expected count. Example: a 25% chance times about 2 samples gives 0.5 expected positives. Across 2014–2026, town-months with a positive report averaged about 2 samples (median 1), so most expected counts are well below 1. Both stages use Random Forest models <span class="citation" data-cites="breiman2001">(<a href="#/references" role="doc-biblioref" onclick="">Breiman 2001</a>)</span>.</p>
+<p>For each August town-month, the model asks two questions. A town-month can have zero reported-positive samples, one, or more than one.</p>
+<p>[Reveal Stage 1.]</p>
+<p>First, what’s the chance that at least one positive sample will be reported? A Random Forest classifier learns from a yes-or-no outcome and estimates that probability. I’ll call this the chance; it’s the probability you’ll see on the maps.</p>
+<p>[Reveal Stage 2.]</p>
+<p>Second, if at least one positive sample is reported, how many should we expect? A separate Random Forest regressor estimates the count. It learns from town-months with at least one reported positive.</p>
+<p>[Reveal the formula, then the example.]</p>
+<p>Multiply those estimates to get the expected count. Here, a 25 percent chance of any positive report, times two samples when there is one, gives an expected count of half a sample per town-month.</p>
+<p>Think of four comparable town-months. We’d expect about one to have a positive report, with two positive samples on average. Spread those two samples across all four, and you get half a sample per town-month.</p>
+<p>So we now have three numbers. The reported count comes from surveillance. The chance comes from Stage 1. The expected count comes from both stages together. Half a sample is an expected count, not a probability.</p>
+<p>Background (not spoken): Stage 1 estimates the probability of any reported positive. Stage 2 estimates the expected count conditional on a positive report. Multiplying the outputs produces the overall expected count. Example: a 25% chance times about 2 samples gives 0.5 expected positives. Across 2014–2026, town-months with a positive report averaged about 2 samples (median 1), so most expected counts are well below 1. Both stages use Random Forest models <span class="citation" data-cites="breiman2001">(<a href="#/references" role="doc-biblioref" onclick="">Breiman 2001</a>)</span>.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -485,7 +539,14 @@
 </div>
 <p class="roc-intro-summary fragment" data-fragment-index="2">ROC AUC was about <strong>0.83–0.85</strong> across the three holdouts.</p>
 <aside class="notes">
-<p>Each test year was hidden during training: train before 2024, test 2024, and so on. To read ROC AUC, pick one town-month with a reported positive and one with zero. AUC is how often the model scores the positive one higher. About 0.83 to 0.85 means roughly five times in six, consistently across all three years.</p>
+<p>How well did the model work in years it hadn’t seen?</p>
+<p>[Reveal the training and testing years.]</p>
+<p>We tested the model on 2024, 2025, and 2026 in turn. For the 2025 test, every training record came from before 2025. Then, within 2025, July 2025 measurements went in, and the August 2025 forecast came out.</p>
+<p>[Reveal the example pair.]</p>
+<p>For the chance, Stage 1, ROC AUC tells us how well the model ranks town-months. Imagine picking one town-month with a reported positive and one with zero. How often does the model score the positive one higher? Tied scores count as half.</p>
+<p>[Reveal the AUC summary.]</p>
+<p>Across the three held-out years, AUC was about 0.83 to 0.85. That’s roughly five out of six comparisons.</p>
+<p>Part three: what these forecasts look like next to the reports.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -531,7 +592,12 @@
 })();
 </script>
 <aside class="notes">
-<p>Here’s how to read it: the left map is the forecast, the mean monthly detection probability. The right map is what was reported, the season total of positive samples. Boston (A) agrees: 65% forecast, 55 reported. Easton (B) doesn’t: 36% forecast, zero reported. Click 2024 and 2026 to show the pattern holds. Places like Easton lead to the next slide.</p>
+<p>[Start with 2025. Point to each legend.]</p>
+<p>Let’s look at the two maps side by side for 2025. On the left is the chance. For each town, we averaged the four monthly probabilities of at least one reported positive. On the right is the reported count, the total number of positive samples reported over those same four months. Read the maps by comparing where higher values appear.</p>
+<p>[Point to A, then B.]</p>
+<p>Boston, marked A, had a mean monthly chance of about 65 percent and 55 reported-positive samples. Those two agree. Easton, marked B, had a relatively high chance, about 36 percent, and zero reported positives.</p>
+<p>[Switch briefly to 2024 and 2026.]</p>
+<p>The locations vary from year to year. Let’s pull out the towns that look like Easton.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -578,7 +644,10 @@
 })();
 </script>
 <aside class="notes">
-<p>These are towns in the statewide top 10% of mean monthly detection probability that reported zero positives all season: 7 in 2024, 5 in 2025, and 8 in 2026. This doesn’t mean the model was right and surveillance was wrong. It’s a short list for checking whether sampling occurred there.</p>
+<p>[Show 2025, then switch to 2024 and 2026 as you say the counts.]</p>
+<p>For each year, I took the towns in the statewide top 10 percent for mean monthly chance and highlighted the ones with zero reports all season. That gives us five towns in 2025, seven in 2024, and eight in 2026.</p>
+<p>This brings us back to our main limitation: what a zero means. In Easton, the model may have estimated too high a probability, or there may have been too little sampling to judge. If this were a town in your district, I’d check where traps were set, how many nights they ran, and how many samples were tested.</p>
+<p>That’s one kind of gap. Now the other kind, where reports exceeded the expected count.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -624,7 +693,11 @@
 })();
 </script>
 <aside class="notes">
-<p>The preceding slide shows detection probabilities. Here we compare counts. For each town, add the monthly expected counts from June through September and compare that sum with the total reported over the same months. Orange shows where the reported total exceeded the forecast. Use the labeled town to read the expected count, reported count, and gap aloud.</p>
+<p>[Start with 2025. Point to Boston and the three numbers beside the map.]</p>
+<p>New map, new number. The previous map showed the chance of any positive report. This one shows the expected count from both stages. For each town, I added the four monthly expected counts and compared that sum with the number of positive samples reported over the same months. Darker orange shows a bigger gap.</p>
+<p>In Boston, for example, the model expected about twelve positive samples from June through September. Surveillance reported fifty-five. That’s forty-three more than the forecast, even though Boston ranked high on the chance map.</p>
+<p>[Optional: switch to 2024 and 2026. The largest gaps were Brockton and Worcester, respectively.]</p>
+<p>The largest gap shifts from year to year. A town can rank high for the chance of any report and still have more positive samples than the model expected. Let’s go to the dashboard, where you can look up a specific town and month.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -739,10 +812,11 @@
 <aside class="notes">
 <p>[Start on Observed detections.]</p>
 <p>The dashboard brings all of this together in three sections. First, you can see what surveillance reported. Choose a year and month range, then select a town or county to see how reports changed over the season.</p>
-<p>[Click once for Environmental relationships.]</p>
-<p>Next, you can explore how those reports relate to environmental conditions. Here I’ve selected mean air temperature. The plot on the left shows town-level data, and the one on the right shows county-level data. The relationship looks stronger at the county level in this example. That’s a descriptive comparison.</p>
-<p>[Click again for Model predictions and evaluation.]</p>
-<p>Finally, you can choose a held-out year and see what the model predicted. The map here shows detection probability, and the panel on the right compares expected and reported counts. You can also switch the map to highlight towns with high forecasts and zero reports. That gives you specific places to look up in your surveillance records.</p>
+<p>[Advance once to Environmental relationships. (Optional cut if running long.)]</p>
+<p>Next, you can explore how those reports relate to environmental conditions. Here’s an example using mean air temperature. The plot on the left shows town-level data, and the one on the right shows county-level data. The relationship can look different depending on the scale.</p>
+<p>[Advance again to Model predictions and evaluation.]</p>
+<p>Finally, choose a held-out year, say 2025, to see what the model predicted. This map shows the chance of a reported positive, and the panel next to it compares expected and reported counts. You can also highlight towns with high forecasts and zero reports.</p>
+<p>[If you interacted with the dashboard, use the slide navigation control to advance.]</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -788,7 +862,11 @@
 </div>
 </div>
 <aside class="notes">
-<p>The key limitation is the missing denominator. A zero may indicate no positive sample, no sampling, or insufficient sampling. Town and county identity improve prediction, but they are indirect proxies. Mosquito type was supplied in the source surveillance records but was not included in this first model. Future work should incorporate that available field together with trap-nights, samples tested, and control activities.</p>
+<p>[Reveal what the model estimates, then what it cannot estimate.]</p>
+<p>Before we close, here’s what the model can tell us. It estimates the chance of a reported positive and the expected number of positive samples. It does not estimate human disease risk. And to estimate mosquito infection prevalence or abundance, we’d need to know more about how and where mosquitoes were sampled.</p>
+<p>[Reveal the sampling-effort note.]</p>
+<p>Town and county patterns can reflect how surveillance is done. Trap locations, trap-nights, and the number of samples tested would help us understand what was behind those patterns.</p>
+<p>Background (not spoken): The key limitation is the missing denominator. A zero may indicate no positive sample, no sampling, or insufficient sampling. Town and county identity improve prediction, but they are indirect proxies. Mosquito type was supplied in the source surveillance records but was not included in this first model. Future work should incorporate that available field together with trap-nights, samples tested, and control activities.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -821,7 +899,19 @@
   </a>
 </div>
 <aside class="notes">
-<p>Return to the July-to-August timeline. The model was tested on 2024, 2025, and 2026. Use the dashboard QR code to compare the forecast and reported detections for a municipality and month. When they differ, check trap locations, trap-nights, and the number of samples tested.</p>
+<p>[Reveal July, then August.]</p>
+<p>Let’s come back to July and August. We used last month’s environmental conditions to forecast where positive mosquito samples might be reported next month.</p>
+<p>[Reveal “Tested.”]</p>
+<p>We tested the forecasts on three years the model hadn’t seen.</p>
+<p>[Reveal “Compare.”]</p>
+<p>In the dashboard, you can compare a forecast with the reports for your own town and month.</p>
+<p>[Reveal “Forecast and reports differ.”]</p>
+<p>And if the two differ, check sampling effort first. So you can now read the map, judge how it did, and know where to look.</p>
+<p>[Reveal the QR code last.]</p>
+<p>If your district collects trapping and testing records and you’d like to explore how we could link them to these forecasts, I’d be happy to talk after the session. You can scan the code to open the dashboard.</p>
+<p>[Pause one second.]</p>
+<p>A forecast can point to a town. Your trap records can tell us what a zero there really means.</p>
+<p>[Stop. Let applause start; a quiet “thank you” then is fine. Leave the QR code visible for questions.]</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -1425,9 +1515,6 @@ Breiman, Leo. 2001. <span>“Random Forests.”</span> <em>Machine Learning</em>
 </div>
 <div id="ref-li2026vbi" class="csl-entry" role="listitem">
 Li, Weizhi, Aiyin Zhang, and Florencia Sangermano. 2026. <span>“The Visible Built-up Index: Advancing the Detection of High-Albedo Urban Areas.”</span> <em>Remote Sensing Letters</em> 17 (2): 123–31. <a href="https://doi.org/10.1080/2150704X.2025.2609845">https://doi.org/10.1080/2150704X.2025.2609845</a>.
-</div>
-<div id="ref-massdph2026" class="csl-entry" role="listitem">
-Massachusetts Department of Public Health. 2026. <em>Arbovirus Surveillance Plan and Historical Data</em>. <a href="https://www.mass.gov/lists/arbovirus-surveillance-plan-and-historical-data">https://www.mass.gov/lists/arbovirus-surveillance-plan-and-historical-data</a>.
 </div>
 <div id="ref-munozsabater2021" class="csl-entry" role="listitem">
 Muñoz-Sabater, Joaquín, Emanuel Dutra, Anna Agustí-Panareda, et al. 2021. <span>“ERA5-Land: A State-of-the-Art Global Reanalysis Dataset for Land Applications.”</span> <em>Earth System Science Data</em> 13: 4349–83. <a href="https://doi.org/10.5194/essd-13-4349-2021">https://doi.org/10.5194/essd-13-4349-2021</a>.

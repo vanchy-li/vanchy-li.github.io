@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WNV 演讲提词器</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#141a18;color:#f6f5ed;font:16px system-ui}header{position:sticky;top:0;z-index:1;background:#141a18;border-bottom:1px solid #46514b;padding:1rem;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}button,select{font:inherit;padding:.55em .8em;border:1px solid #74837a;border-radius:.45em;color:inherit;background:#24342d}button{cursor:pointer}#listen{background:#ffca79;color:#20180b}#status{color:#c9d4cc}main{max-width:960px;margin:auto;padding:2rem 1.5rem 45vh;font-size:clamp(22px,4vw,38px);line-height:1.55}h2{font-size:.78em;color:#ffca79;scroll-margin-top:7rem}p{padding:.1em .35em;margin:.5em 0 1em;border-left:4px solid transparent;cursor:pointer}p.current{border-color:#ffca79;background:#242c28}.cue{font-size:.61em;color:#b3c3b9;margin-top:.65rem}.spoken{background:#ffca79;color:#20180b;border-radius:.12em}button:focus-visible,select:focus-visible,p:focus-visible{outline:2px solid #ffca79}
+</style>
+<header>
+<button id="listen">开始跟读</button><button id="prev">↑ 上一段</button><button id="next">↓ 下一段</button>
+<button id="read">朗读当前段落起</button><button id="read-stop" disabled>停止朗读</button>
+<label>英文音色 <select id="voice"><option value="">浏览器默认</option></select></label>
+<label>幻灯片 <select id="slides"></select></label><button id="size">字号 ＋</button>
+<span id="status" role="status">点击任意段落定位</span>
+<div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;width:100%"><audio controls preload="none" src="wnv-current-read.m4a" aria-label="最新英文讲稿录音"></audio><a href="wnv-current-read.m4a" download style="color:#ffca79">下载音频</a></div>
+</header>
+<main lang="en"></main>
+<script id="script" type="text/plain">
+# 1 · Title · 0:00–0:50
+Hi everyone. I'm Vanchy Li, a PhD candidate in the Graduate School of Geography at Clark University.
+My advisor is Florencia Sangermano, an associate professor of geography at Clark University.
+Today, I'll try to answer one question. Where might reported West Nile virus–positive mosquito detections occur in Massachusetts?
+> Pause 1 second
+Here's our route, in three parts. Part one, the data. Part two, the model. Part three, what the forecasts show and how you can check them for your own towns.
+> Click to slide 2
+# 2 · From surveillance reports to forecasts · 0:50–1:40
+> Reveal reported-positive mosquito samples
+We start with mosquito surveillance records. These tell us how many samples were reported positive in each town and month.
+> Reveal environmental conditions
+And we link those counts with environmental conditions, like weather, satellite measurements, and land cover.
+> Reveal Random Forest
+The Random Forest model learns from earlier years how those conditions relate to what surveillance reports the following month.
+> Reveal prediction maps
+We put those forecasts on maps.
+> Reveal interactive dashboard
+And we put the maps in a dashboard where you can compare forecasts with reports for your own town. So, part one: what surveillance reported.
+# 3 · Monthly reported-positive mosquito samples · 1:40–2:45
+> Click Play. Let several months advance while you speak.
+I used publicly available data from the Massachusetts Department of Public Health. Each map shows the number of positive mosquito samples reported in each town for one month. We have four monthly counts per town per year, from June through September.
+The map covers 2014 to 2026, excluding 2021. The color scale stays fixed. Across these years, August had the most reported-positive samples statewide, followed by July. Keep July and August in mind; they'll come back. You can also see repeated detections around Greater Boston and in Worcester.
+> Click Stop. Select a town with zero reported positives.
+Here in central Massachusetts, many towns show zero reported positives.
+> Advance to slide 4 with the regular next-slide control
+# 4 · What does zero mean? · 2:45–3:55
+So here's a question for you. If a town in your district reported zero positive samples for August, what would you conclude?
+> Pause. Count seven seconds silently. If someone answers, repeat it for the room: "Right, maybe nobody trapped there."
+> Reveal "Samples were tested"
+One possibility is that mosquitoes were collected and tested, and none of the samples came back positive.
+> Reveal "Little or no sampling"
+Another possibility is that few or no samples were collected.
+> Reveal the takeaway
+A reported count of zero leaves both possibilities open.
+So the outcome we forecast, or the response variable, is the monthly count of reported-positive mosquito samples. We don't know how much sampling went into each count. Keep that in mind when we compare the forecasts with the reports.
+> Stay on slide 4. Advance normally to slide 5.
+# 5 · What goes into the prediction? · 3:55–4:50
+Part two, the model. First, what goes into the prediction?
+> Reveal ERA5-Land
+ERA5-Land gives us weather conditions, including air temperature, vapor pressure, and precipitation.
+> Reveal MODIS, then "Monthly by municipality"
+MODIS gives us land surface temperature and satellite indices for vegetation, built-up surfaces, and surface water. The built-up measure is the Visible Built-up Index, which my colleagues and I published. We summarize both weather and satellite measurements by municipality and month.
+> Reveal NLCD, then "Annual by municipality"
+The National Land Cover Database, or NLCD, gives us annual land cover and landscape metrics for each town.
+> Reveal "Time and space," then its details
+We also include the target month, town area, and county identifier. These help the model learn recurring seasonal and geographic patterns. Some place-to-place differences may reflect how surveillance was conducted.
+# 6 · What could we know before August? · 4:50–5:40
+> Reveal "Forecast for August," then August and its temperature illustration
+Now, let's imagine we're about to enter August and want to forecast the month ahead.
+> Reveal the question
+Could we use, for example, August's observed average air temperature?
+> Pause 2 seconds. This one is rhetorical, so don't wait for answers.
+We'd have to wait until August was over to know that average.
+> Reveal July and its measurements. Click again for the green check.
+So we use July's measurements. That gives us an input from before the month we're trying to predict.
+# 7 · July conditions in, August reports out · 5:40–6:15
+> Reveal the July box
+On this side, we have July's weather and satellite measurements, along with land cover from the prior year.
+> Reveal the arrow and August box together
+On the other side, we have the forecast for August's reported-positive mosquito samples.
+> Reveal the one-month-ahead line
+We repeat that one-month step for each municipality from June through September. July conditions in, August reports out.
+# 8 · Two questions for the model · 6:15–7:35
+For each August town-month, the model asks two questions. A town-month can have zero reported-positive samples, one, or more than one.
+> Reveal Stage 1
+First, what's the chance that at least one positive sample will be reported? A Random Forest classifier learns from a yes-or-no outcome and estimates that probability. I'll call this the chance.
+> Reveal Stage 2
+Second, if at least one positive sample is reported, how many should we expect? A separate Random Forest regressor estimates the count. It learns from town-months with at least one reported positive.
+> Reveal the formula, then the example
+Multiply those estimates to get the expected count. Here, a 25 percent chance of any positive report, times two samples when there is one, gives an expected count of half a sample per town-month.
+So we now have three numbers. The reported count comes from surveillance. The chance comes from Stage 1. The expected count comes from both stages together. Half a sample is an expected count, not a probability.
+# 9 · How well did it work in years the model hadn't seen? · 7:35–8:45
+How well did the model work in years it hadn't seen?
+> Reveal the training and testing years
+We tested the model on 2024, 2025, and 2026 in turn. For the 2025 test, every training record came from before 2025.
+> Reveal the example pair
+For the chance, Stage 1, ROC AUC tells us how well the model ranks town-months. Imagine picking one town-month with a reported positive and one with zero. How often does the model score the positive one higher? Tied scores count as half.
+> Reveal the AUC summary
+Across the three held-out years, AUC was about 0.83 to 0.85. That's roughly five out of six comparisons.
+Part three: what these forecasts look like next to the reports.
+# 10 · Where did forecasts and reports agree? · 8:45–10:00
+> Start with 2025. Point to each legend.
+Let's look at the two maps side by side for 2025. On the left is the chance. For each town, we averaged the four monthly probabilities of at least one reported positive. On the right is the reported count, the total number of positive samples reported over those same four months. Read the maps by comparing where higher values appear.
+> Point to A, then B
+Boston, marked A, had a mean monthly chance of about 65 percent and 55 reported-positive samples. Those two agree. Easton, marked B, had a relatively high chance, about 36 percent, and zero reported positives.
+> Switch briefly to 2024 and 2026
+The locations vary from year to year. Let's pull out the towns that look like Easton.
+# 11 · Where were forecasts high but reports zero? · 10:00–10:55
+> Show 2025, then switch to 2024 and 2026 as you say the counts
+For each year, I took the towns in the statewide top 10 percent for mean monthly chance and highlighted the ones with zero reports all season. That gives us five towns in 2025, seven in 2024, and eight in 2026.
+This brings us back to our main limitation: what a zero means. In Easton, the model may have estimated too high a probability, or there may have been too little sampling to judge. If this were a town in your district, I'd check where traps were set, how many nights they ran, and how many samples were tested.
+That's one kind of gap. Now the other kind, where reports exceeded the expected count.
+# 12 · Where did the model underpredict reported counts? · 10:55–11:50
+> Start with 2025. Point to Boston and the three numbers beside the map.
+New map, new number. The previous map showed the chance of any positive report. This one shows the expected count from both stages. For each town, I added the four monthly expected counts and compared that sum with the number of positive samples reported over the same months. Darker orange shows a bigger gap.
+In Boston, for example, the model expected about twelve positive samples from June through September. Surveillance reported fifty-five. That's forty-three more than the forecast, even though Boston ranked high on the chance map.
+> Optional: switch to 2024 and 2026. The largest gaps were Brockton and Worcester, respectively.
+The largest gap shifts from year to year. A town can rank high for the chance of any report and still have more positive samples than the model expected. Let's go to the dashboard, where you can look up a specific town and month.
+# 13 · A short dashboard walkthrough · 11:50–13:05
+> Start on Observed detections
+The dashboard brings all of this together in three sections. First, you can see what surveillance reported. Choose a year and month range, then select a town or county to see how reports changed over the season.
+> Advance once to Environmental relationships. This view is the optional cut.
+Next, you can explore how those reports relate to environmental conditions. Here's an example using mean air temperature. The plot on the left shows town-level data, and the one on the right shows county-level data. The relationship can look different depending on the scale.
+> Advance again to Model predictions and evaluation
+Finally, choose a held-out year, say 2025, to see what the model predicted. This map shows the chance of a reported positive, and the panel next to it compares expected and reported counts. You can also highlight towns with high forecasts and zero reports.
+> If you interacted with the dashboard, use the slide navigation control to advance
+# 14 · Surveillance effort remains the central limitation · 13:05–13:45
+> Reveal what the model estimates, then what it cannot estimate
+Before we close, here's what the model can tell us. It estimates the chance of a reported positive and the expected number of positive samples. It does not estimate human disease risk. And to estimate mosquito infection prevalence or abundance, we'd need to know more about how and where mosquitoes were sampled.
+> Reveal the sampling-effort note
+Town and county patterns can reflect how surveillance is done. Trap locations, trap-nights, and the number of samples tested would help us understand what was behind those patterns.
+# 15 · Where should we look more closely? · 13:45–14:40
+> Reveal July, then August
+Let's come back to July and August. We used last month's environmental conditions to forecast where positive mosquito samples might be reported next month.
+> Reveal "Tested"
+We tested the forecasts on three years the model hadn't seen.
+> Reveal "Compare"
+In the dashboard, you can compare a forecast with the reports for your own town and month.
+> Reveal "Forecast and reports differ"
+And if the two differ, check sampling effort first. So you can now read the map, judge how it did, and know where to look.
+> Reveal the QR code last
+If your district collects trapping and testing records and you'd like to explore how we could link them to these forecasts, I'd be happy to talk after the session. You can scan the code to open the dashboard.
+> Pause 1 second
+A forecast can point to a town. Your trap records can tell us what a zero there really means.
+> Stop. Let applause start; a quiet "thank you" then is fine. Leave the QR code visible for questions.
+</script>
+<script>
+const main = document.querySelector('main');
+const slides = document.querySelector('#slides');
+const listen = document.querySelector('#listen');
+const status = document.querySelector('#status');
+const paragraphs = [], tokens = [], starts = [];
+const wordPattern = /[a-z0-9]+(?:['’][a-z0-9]+)*/gi;
+const normalize = word => word.toLowerCase().replace(/['’]/g, '');
+let slide, current = 0, cursor = 0, painted, active = false;
+let stopReading = () => {};
+let stopListening = () => {};
+for (const line of document.querySelector('#script').textContent.trim().split('\n')) {
+  if (line.startsWith('# ')) {
+    slide = starts.length;
+    starts.push(paragraphs.length);
+    slides.add(new Option(line.slice(2), slide));
+    const heading = document.createElement('h2');
+    heading.textContent = line.slice(2);
+    main.append(heading);
+  } else if (line.startsWith('> ')) {
+    const cue = document.createElement('div');
+    cue.className = 'cue';
+    cue.textContent = '[' + line.slice(2) + ']';
+    main.append(cue);
+  } else {
+    const p = document.createElement('p');
+    const index = paragraphs.length;
+    const start = tokens.length;
+    let offset = 0;
+    for (const match of line.matchAll(wordPattern)) {
+      p.append(line.slice(offset, match.index));
+      const span = document.createElement('span');
+      span.textContent = match[0];
+      p.append(span);
+      tokens.push({ word: normalize(match[0]), span, index, offset: match.index });
+      offset = match.index + match[0].length;
+    }
+    p.append(line.slice(offset));
+    p.tabIndex = 0;
+    p.onclick = () => jump(index);
+    p.onkeydown = event => { if (event.key === 'Enter') jump(index); };
+    main.append(p);
+    paragraphs.push({ p, slide, start });
+  }
+}
+function show(index, scroll = true) {
+  paragraphs[current].p.classList.remove('current');
+  current = index;
+  const { p, slide } = paragraphs[index];
+  p.classList.add('current');
+  slides.value = slide;
+  if (scroll) p.scrollIntoView({block:'center', behavior:'smooth'});
+}
+function jump(index, scroll) {
+  if (!paragraphs[index]) return;
+  stopReading();
+  cursor = paragraphs[index].start;
+  painted?.classList.remove('spoken');
+  painted = null;
+  show(index, scroll);
+}
+function locate(speech) {
+  const heard = (speech.match(wordPattern) || []).map(normalize);
+  for (let length = Math.min(8, heard.length); length >= 3; length--) {
+    const tail = heard.slice(-length);
+    for (let end = cursor; end < Math.min(tokens.length, cursor + 55); end++) {
+      if (end + 1 >= length && tail.every((word, i) => tokens[end + i - length + 1].word === word)) return end;
+    }
+  }
+  return -1;
+}
+slides.onchange = () => jump(starts[Number(slides.value)]);
+document.querySelector('#prev').onclick = () => jump(current - 1);
+document.querySelector('#next').onclick = () => jump(current + 1);
+let sizeIndex = 0;
+document.querySelector('#size').onclick = () => { sizeIndex = (sizeIndex + 1) % 3; main.style.fontSize = [ '', '46px', '56px' ][sizeIndex]; };
+document.addEventListener('keydown', event => {
+  if (event.target.closest('button,select')) return;
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    jump(current + (event.key === 'ArrowDown' ? 1 : -1));
+  }
+});
+jump(0, false);
+const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!Speech) {
+  listen.disabled = true;
+  status.textContent = '当前浏览器不支持语音跟读。可用 Chrome 打开，或手动翻段。';
+} else {
+  const recognition = new Speech();
+  recognition.lang = 'en-US';
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  function stop(message) {
+    active = false;
+    listen.textContent = '开始跟读';
+    status.textContent = message;
+  }
+  function start() {
+    try { recognition.start(); }
+    catch { stop('暂时无法启动，请重试或手动翻段。'); }
+  }
+  recognition.onstart = () => { if (active) status.textContent = '正在跟读英文讲稿'; };
+  recognition.onend = () => { if (active) start(); };
+  recognition.onerror = event => {
+    if (event.error !== 'no-speech') stop('语音跟读暂不可用（' + event.error + '）。请检查麦克风权限及网络，或手动翻段。');
+  };
+  recognition.onresult = event => {
+    if (!active) return;
+    const speech = Array.from(event.results).slice(event.resultIndex).map(result => result[0].transcript).join(' ');
+    const end = locate(speech);
+    if (end < 0) return;
+    cursor = end + 1;
+    const token = tokens[end];
+    painted?.classList.remove('spoken');
+    painted = token.span;
+    painted.classList.add('spoken');
+    if (token.index !== current) show(token.index);
+    else if (painted.getBoundingClientRect().bottom > innerHeight * .78) painted.scrollIntoView({block:'center',behavior:'smooth'});
+  };
+  stopListening = () => {
+    if (!active) return;
+    stop('已暂停跟读');
+    recognition.abort();
+  };
+  listen.onclick = () => {
+    if (active) {
+      stop('已暂停');
+      recognition.abort();
+    } else {
+      stopReading();
+      active = true;
+      listen.textContent = '暂停跟读';
+      status.textContent = '正在启动麦克风…';
+      start();
+    }
+  };
+}
+const readButton = document.querySelector('#read');
+const readStop = document.querySelector('#read-stop');
+const voiceSelect = document.querySelector('#voice');
+const synthesis = window.speechSynthesis;
+if (!synthesis || !window.SpeechSynthesisUtterance) {
+  readButton.disabled = true;
+  voiceSelect.disabled = true;
+  readButton.title = '当前浏览器不支持朗读';
+} else {
+  let voices = [];
+  let utterance = null;
+  let paused = false;
+
+  function updateVoices() {
+    const selected = voiceSelect.value;
+    voices = synthesis.getVoices().filter(voice => /^en(?:[-_]|$)/i.test(voice.lang));
+    voiceSelect.replaceChildren(new Option('浏览器默认', ''));
+    for (const voice of voices) voiceSelect.add(new Option(voice.name + ' · ' + voice.lang, voice.voiceURI));
+    if (voices.some(voice => voice.voiceURI === selected)) voiceSelect.value = selected;
+  }
+  updateVoices();
+  synthesis.addEventListener('voiceschanged', updateVoices);
+
+  stopReading = (message = '已停止朗读') => {
+    if (!utterance) return;
+    utterance = null;
+    paused = false;
+    synthesis.cancel();
+    painted?.classList.remove('spoken');
+    painted = null;
+    readButton.textContent = '朗读当前段落起';
+    readStop.disabled = true;
+    status.textContent = message;
+  };
+
+  function readParagraph(index) {
+    const { p, start } = paragraphs[index];
+    const end = paragraphs[index + 1]?.start ?? tokens.length;
+    const next = new SpeechSynthesisUtterance(p.textContent);
+    const voice = voices.find(voice => voice.voiceURI === voiceSelect.value);
+    next.lang = voice?.lang ?? 'en-US';
+    if (voice) next.voice = voice;
+    next.rate = 0.95;
+    utterance = next;
+    painted?.classList.remove('spoken');
+    painted = null;
+    cursor = start;
+    show(index);
+    next.onboundary = event => {
+      if (utterance !== next || (event.name && event.name !== 'word')) return;
+      let position = start;
+      while (position + 1 < end && tokens[position + 1].offset <= event.charIndex) position++;
+      painted?.classList.remove('spoken');
+      painted = tokens[position]?.span;
+      painted?.classList.add('spoken');
+      if (painted?.getBoundingClientRect().bottom > innerHeight * 0.78) {
+        painted.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+    };
+    next.onend = () => {
+      if (utterance !== next) return;
+      if (index + 1 < paragraphs.length) readParagraph(index + 1);
+      else stopReading('朗读完毕');
+    };
+    next.onerror = event => {
+      if (utterance === next) stopReading('朗读暂不可用（' + event.error + '）。可以换一个英文音色再试。');
+    };
+    synthesis.speak(next);
+  }
+
+  readButton.onclick = () => {
+    if (!utterance) {
+      stopListening();
+      readButton.textContent = '暂停朗读';
+      readStop.disabled = false;
+      status.textContent = '正在朗读英文讲稿';
+      readParagraph(current);
+      return;
+    }
+    paused = !paused;
+    if (paused) synthesis.pause();
+    else synthesis.resume();
+    readButton.textContent = paused ? '继续朗读' : '暂停朗读';
+    status.textContent = paused ? '朗读已暂停' : '正在朗读英文讲稿';
+  };
+  readStop.onclick = () => stopReading();
+}
+</script>
+</html>
