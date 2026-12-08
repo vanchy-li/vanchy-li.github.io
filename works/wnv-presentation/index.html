@@ -639,100 +639,156 @@
 </section>
 <section id="a-short-dashboard-walkthrough" class="slide level2 dashboard-walkthrough">
 <h2>A short dashboard walkthrough</h2>
-<div class="walkthrough-steps">
-  <span>1 · 2025 season</span>
-  <span class="fragment" data-fragment-index="0">2 · Easton</span>
-  <span class="fragment" data-fragment-index="1">3 · August only</span>
-  <a href="https://vanchy-li.github.io/works/wnv-dashboard.html#evaluation" target="_blank" rel="noopener">Full dashboard ↗</a>
+<div class="walkthrough-steps" role="group" aria-label="Dashboard sections">
+  <button type="button" data-view="observations" aria-pressed="true">01 · Observed detections</button>
+  <button type="button" data-view="correlations" aria-pressed="false">02 · Environmental relationships</button>
+  <button type="button" data-view="evaluation" aria-pressed="false">03 · Model predictions and evaluation</button>
+  <a class="walkthrough-link" href="https://vanchy-li.github.io/works/wnv-dashboard.html" target="_blank" rel="noopener">Full dashboard ↗</a>
 </div>
-<iframe class="dashboard-walkthrough-frame" title="Interactive 2025 WNV holdout walkthrough" sandbox="allow-scripts" tabindex="0"></iframe>
+<span class="fragment walkthrough-cue" data-fragment-index="0" aria-hidden="true"></span>
+<span class="fragment walkthrough-cue" data-fragment-index="1" aria-hidden="true"></span>
+<iframe class="dashboard-walkthrough-frame" title="Interactive Massachusetts WNV dashboard" sandbox="allow-scripts"></iframe>
 <script>
 (() => {
   const frame = document.currentScript.previousElementSibling;
   const slide = frame.closest("section");
-  const steps = slide.querySelectorAll(".walkthrough-steps .fragment");
+  const buttons = [...slide.querySelectorAll("[data-view]")];
+  const cues = [...slide.querySelectorAll(".walkthrough-cue")];
   const url = "https://vanchy-li.github.io/works/wnv-dashboard.html";
+  let active = "observations";
   let started = false;
   let fallback = false;
+  let fallbackView;
 
-  function applyStep() {
-    if (fallback) return;
-    const step = steps[1].classList.contains("visible") ? 2 : steps[0].classList.contains("visible") ? 1 : 0;
-    frame.contentWindow?.postMessage({ wnvWalkthroughStep: step }, "*");
+  function show(view) {
+    active = view;
+    for (const button of buttons) {
+      button.setAttribute("aria-pressed", String(button.dataset.view === view));
+    }
+    if (fallback && fallbackView !== view) {
+      fallbackView = view;
+      frame.src = url + "#" + view;
+    } else if (!fallback) {
+      frame.contentWindow?.postMessage({ wnvDashboardView: view }, "*");
+    }
   }
 
-  function dashboardDemo() {
-    let step = 0;
-    function render() {
-      if (!document.querySelector("#loading.is-hidden")) return;
-      const year = document.querySelector("#prediction-year");
-      const metric = document.querySelector("#prediction-metric");
-      for (const [control, value] of [[year, "2025"], [metric, "high-zero"]]) {
-        if (control.value === value) continue;
-        control.value = value;
-        control.dispatchEvent(new Event("change"));
-      }
-      setPredictionMonthRange(step === 2 ? 8 : 6, step === 2 ? 8 : 9);
-      const easton = state.boundaries.features.find(feature => feature.properties.Town.toLowerCase() === "easton");
-      if (!easton) return;
-      const id = Number(easton.properties.TOWN_ID);
-      state.predictionMap.closePopup();
-      state.predictionSelectedIds.clear();
-      if (step > 0) selectPredictionTown(id, true);
-      else renderPrediction();
-    }
+  function connectDashboard() {
+    const views = ["observations", "correlations", "evaluation"];
     window.addEventListener("message", event => {
-      if (event.source !== parent || ![0, 1, 2].includes(event.data?.wnvWalkthroughStep)) return;
-      step = event.data.wnvWalkthroughStep;
-      render();
+      const view = event.data?.wnvDashboardView;
+      if (event.source !== parent || !views.includes(view)) return;
+      document.body.dataset.wnvView = view;
+      window.scrollTo(0, 0);
+      window.dispatchEvent(new Event("resize"));
     });
-    const loading = document.querySelector("#loading");
-    const observer = new MutationObserver(() => {
-      if (!loading.classList.contains("is-hidden")) return;
-      observer.disconnect();
-      render();
-    });
-    observer.observe(loading, { attributes: true, attributeFilter: ["class"] });
-    render();
   }
 
   async function start() {
     if (started) return;
     started = true;
     try {
-      const response = await fetch(url);
+      const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
       if (!response.ok) throw new Error("Dashboard unavailable");
       const html = await response.text();
-      const head = `<base href="${url}">
-        <style>
-          body > header.site-header, body > footer, main > :not(#evaluation),
-          #evaluation > :not(.prediction-controls,.prediction-timeline,.prediction-layout),
-          #evaluation .prediction-history { display:none !important; }
-          #evaluation { padding: 8px !important; }
-          #evaluation .prediction-layout { min-height: 0; margin: 0; }
-          #evaluation #prediction-map { height: min(530px, calc(100vh - 220px)); min-height: 280px; }
-          #evaluation .prediction-detail { padding: 16px; }
-        </style>`;
+      const head = `<base href="${url}"><style>
+        html { scroll-behavior: auto !important; }
+        body > header.site-header, body > footer, main > :not(#observations,#correlations,#evaluation),
+        main > section > .section-heading,
+        #observations > :not(.observation-controls,.timeline,.observation-insight,.surveillance-caveat,.observed-layout),
+        #correlations > :not(.correlation-controls,.correlation-takeaway,.relationship-comparison),
+        #evaluation > :not(.prediction-controls,.prediction-timeline,.prediction-layout) { display: none !important; }
+        #observations,#correlations,#evaluation { padding: 8px !important; }
+        body:not([data-wnv-view="observations"]) #observations,
+        body:not([data-wnv-view="correlations"]) #correlations,
+        body:not([data-wnv-view="evaluation"]) #evaluation {
+          position: absolute; top: 0; left: 0; width: 100%; visibility: hidden; pointer-events: none;
+        }
+        #observations .observed-layout,#evaluation .prediction-layout { min-height: 0; margin: 0; }
+        #observations #wnv-map { height: clamp(330px, calc(100vh - 310px), 470px); }
+        #evaluation #prediction-map { height: clamp(390px, calc(100vh - 205px), 555px); }
+        #correlations .relationship-card { padding: 14px; }
+        #correlations .relationship-comparison .correlation-chart { height: 400px; }
+        #evaluation .prediction-history { height: 235px; }
+        #observations .trend-panel #town-history { height: 210px; }
+      </style>`;
       frame.srcdoc = html.replace("<head>", "<head>" + head)
-        .replace("</body>", "<script>(" + dashboardDemo.toString() + ")();<" + "/script></body>");
+        .replace("<body>", '<body data-wnv-view="observations">')
+        .replace("</body>", "<script>(" + connectDashboard.toString() + ")();<" + "/script></body>");
     } catch {
       fallback = true;
       frame.removeAttribute("sandbox");
-      frame.src = url + "#evaluation";
+      show(active);
     }
   }
 
-  frame.addEventListener("load", applyStep);
-  const observer = new MutationObserver(() => {
+  for (const button of buttons) button.addEventListener("click", () => show(button.dataset.view));
+  frame.addEventListener("load", () => show(active));
+  const slideObserver = new MutationObserver(() => {
     if (slide.classList.contains("present")) start();
-    applyStep();
   });
-  for (const element of [slide, ...steps]) observer.observe(element, { attributes: true, attributeFilter: ["class"] });
+  slideObserver.observe(slide, { attributes: true, attributeFilter: ["class"] });
+  const cueObserver = new MutationObserver(() => {
+    const index = cues[1].classList.contains("visible") ? 2 : cues[0].classList.contains("visible") ? 1 : 0;
+    show(buttons[index].dataset.view);
+  });
+  for (const cue of cues) cueObserver.observe(cue, { attributes: true, attributeFilter: ["class"] });
   if (slide.classList.contains("present")) start();
 })();
 </script>
 <aside class="notes">
-<p>Start with the 2025 June–September high-forecast, zero-report layer. Advance once to open Easton, then again to narrow the comparison to August. If you interact inside the dashboard, click outside the frame before advancing.</p>
+<p>[Start on Observed detections.]</p>
+<p>The dashboard brings all of this together in three sections. First, you can see what surveillance reported. Choose a year and month range, then select a town or county to see how reports changed over the season.</p>
+<p>[Click once for Environmental relationships.]</p>
+<p>Next, you can explore how those reports relate to environmental conditions. Here I’ve selected mean air temperature. The plot on the left shows town-level data, and the one on the right shows county-level data. The relationship looks stronger at the county level in this example. That’s a descriptive comparison.</p>
+<p>[Click again for Model predictions and evaluation.]</p>
+<p>Finally, you can choose a held-out year and see what the model predicted. The map here shows detection probability, and the panel on the right compares expected and reported counts. You can also switch the map to highlight towns with high forecasts and zero reports. That gives you specific places to look up in your surveillance records.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="surveillance-effort-remains-the-central-limitation" class="slide level2 limitations-slide">
+<h2>Surveillance effort remains the central limitation</h2>
+<div class="columns">
+<div class="column" style="width:48%;">
+<div class="fragment" data-fragment-index="1">
+<h3 id="what-the-model-estimates">What the model estimates</h3>
+<ul>
+<li>Probability of a <strong>reported-positive</strong> municipality-month</li>
+<li>Expected number of reported-positive samples</li>
+<li>Relative spatial and seasonal suitability</li>
+</ul>
+</div>
+</div><div class="column" style="width:48%;">
+<div class="fragment" data-fragment-index="2">
+<h3 id="what-the-model-cannot-estimate">What the model cannot estimate</h3>
+<ul>
+<li>Absolute mosquito infection prevalence</li>
+<li>Mosquito abundance without trap effort</li>
+<li>Human disease risk</li>
+<li>A causal effect of temperature or land cover</li>
+</ul>
+</div>
+</div></div>
+<div class="fragment" data-fragment-index="3">
+<div class="callout callout-none no-icon callout-style-simple">
+<div class="callout-body">
+<div class="callout-content">
+<p>Town and county identity can reveal persistent geographic patterning, but they do not directly measure trap placement, testing volume, or sampling frequency.</p>
+</div>
+</div>
+</div>
+</div>
+<aside class="notes">
+<p>The key limitation is the missing denominator. A zero may indicate no positive sample, no sampling, or insufficient sampling. Town and county identity improve prediction, but they are indirect proxies. Mosquito type was supplied in the source surveillance records but was not included in this first model. Future work should incorporate that available field together with trap-nights, samples tested, and control activities.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -755,16 +811,14 @@
     <div class="closing-card closing-accent fragment" data-fragment-index="1"><strong>August</strong><br>Predict where positive samples may be reported</div>
   </div>
   <div class="closing-details">
-    <div>
-      <div class="fragment" data-fragment-index="2"><strong>Tested on three future years</strong><br>2024 · 2025 · 2026</div>
-      <div class="fragment" data-fragment-index="3"><strong>Compare the forecast with reported detections</strong><br>Review a specific municipality and month in the dashboard.</div>
-    </div>
-    <a class="closing-qr fragment" data-fragment-index="4" href="https://vanchy-li.github.io/works/wnv-dashboard.html">
-      <img src="figures/dashboard_qr.png" width="166" height="166" alt="QR code for the Massachusetts WNV dashboard">
-      <span>Scan to open the dashboard</span>
-    </a>
+    <div class="closing-card closing-highlight fragment" data-fragment-index="2"><strong>Tested on three future years</strong><span>2024 · 2025 · 2026</span></div>
+    <div class="closing-card closing-highlight fragment" data-fragment-index="3"><strong>Compare the forecast with reported detections</strong><span>Review a specific municipality and month in the dashboard.</span></div>
+    <div class="closing-card closing-highlight closing-accent fragment" data-fragment-index="4"><strong>Forecast and reports differ? Check sampling effort.</strong><span>Start with trap locations, trap-nights, and the number of samples tested.</span></div>
   </div>
-  <div class="closing-card closing-accent fragment" data-fragment-index="5"><strong>Forecast and reports differ? Check sampling effort.</strong><br>Start with trap locations, trap-nights, and the number of samples tested.</div>
+  <a class="closing-qr fragment" data-fragment-index="5" href="https://vanchy-li.github.io/works/wnv-dashboard.html">
+    <img src="figures/dashboard_qr.png" width="252" height="252" alt="QR code for the Massachusetts WNV dashboard">
+    <span>Scan to open the dashboard</span>
+  </a>
 </div>
 <aside class="notes">
 <p>Return to the July-to-August timeline. The model was tested on 2024, 2025, and 2026. Use the dashboard QR code to compare the forecast and reported detections for a municipality and month. When they differ, check trap locations, trap-nights, and the number of samples tested.</p>
@@ -1308,52 +1362,6 @@ Worcester
 </div>
 <aside class="notes">
 <p>The larger left panel contains three suitability maps using one shared probability scale and a fourth panel with ROC AUC, balanced accuracy, and Spearman count rank correlation. Each year was withheld from model training. The right panel contains the corresponding observed reported-positive sample maps using one shared count scale. Surveillance recorded 333 positive samples in 118 municipalities in 2024, 451 samples in 139 municipalities in 2025, and 339 samples in 124 municipalities in 2026. The side-by-side arrangement supports direct comparison while retaining the warning that observed counts depend on surveillance practice.</p>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
-<section id="surveillance-effort-remains-the-central-limitation" class="slide level2 limitations-slide">
-<h2>Surveillance effort remains the central limitation</h2>
-<div class="columns">
-<div class="column" style="width:48%;">
-<div class="fragment" data-fragment-index="1">
-<h3 id="what-the-model-estimates">What the model estimates</h3>
-<ul>
-<li>Probability of a <strong>reported-positive</strong> municipality-month</li>
-<li>Expected number of reported-positive samples</li>
-<li>Relative spatial and seasonal suitability</li>
-</ul>
-</div>
-</div><div class="column" style="width:48%;">
-<div class="fragment" data-fragment-index="2">
-<h3 id="what-the-model-cannot-estimate">What the model cannot estimate</h3>
-<ul>
-<li>Absolute mosquito infection prevalence</li>
-<li>Mosquito abundance without trap effort</li>
-<li>Human disease risk</li>
-<li>A causal effect of temperature or land cover</li>
-</ul>
-</div>
-</div></div>
-<div class="fragment" data-fragment-index="3">
-<div class="callout callout-none no-icon callout-style-simple">
-<div class="callout-body">
-<div class="callout-content">
-<p>Town and county identity can reveal persistent geographic patterning, but they do not directly measure trap placement, testing volume, or sampling frequency.</p>
-</div>
-</div>
-</div>
-</div>
-<aside class="notes">
-<p>The key limitation is the missing denominator. A zero may indicate no positive sample, no sampling, or insufficient sampling. Town and county identity improve prediction, but they are indirect proxies. Mosquito type was supplied in the source surveillance records but was not included in this first model. Future work should incorporate that available field together with trap-nights, samples tested, and control activities.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
