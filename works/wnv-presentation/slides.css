@@ -803,11 +803,19 @@
 }
 .reveal .closing-highlight span { font-size: .86em; }
 .reveal .closing-arrow { color: #a84312; font-size: 1.7em; }
+.reveal .closing-signoff {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  justify-items: center;
+  margin-top: 12px;
+}
+.reveal .closing-thanks { font-size: 2.6em; }
 .reveal .closing-qr {
   display: grid;
   justify-items: center;
   width: fit-content;
-  margin: 12px auto 0;
+  margin: 0;
   text-align: center;
   font-size: .8em;
 }
