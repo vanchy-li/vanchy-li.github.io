@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sensing Walks · San Francisco blind-spot demo</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  html, body { margin: 0; height: 100%; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1d232b; }
+  #map { position: absolute; inset: 0 0 0 390px; }
+  #panel { position: absolute; top: 12px; bottom: 12px; left: 12px; z-index: 1000; width: 330px;
+           overflow: auto; background: #fff; border-radius: 10px; box-shadow: 0 2px 14px rgba(0,0,0,.18); padding: 16px 18px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  .sub { color: #5b6672; margin: 0 0 12px; }
+  .layers label { display: block; padding: 5px 0; cursor: pointer; }
+  .layers small { display: block; color: #6b7480; margin-left: 22px; }
+  .legend { display: flex; height: 10px; border-radius: 3px; overflow: hidden; margin: 10px 0 2px; }
+  .legend span { flex: 1; }
+  .ends { display: flex; justify-content: space-between; color: #6b7480; font-size: 12px; }
+  .stats { border-top: 1px solid #e6e9ed; margin-top: 12px; padding-top: 10px; }
+  .stat b { font-size: 17px; }
+  .stat { margin-bottom: 6px; }
+  .foot { color: #6b7480; font-size: 12px; margin-top: 10px; }
+  .leaflet-popup-content { font-size: 13px; max-width: calc(100vw - 70px); }
+  .tags button { margin: 3px 3px 0 0; padding: 4px 9px; border: 1px solid #c9ced4; background: #fff; border-radius: 14px; cursor: pointer; font: inherit; }
+  .tags button:hover { background: #f1f3f5; }
+  .reveal { margin-top: 8px; padding: 8px; background: #f6f7f9; border-radius: 6px; }
+  #err { display: none; color: #a4262c; }
+  @media (max-width: 760px) {
+    #map { inset: 0 0 36% 0; }
+    #panel { inset: 64% 0 0; width: auto; border-radius: 0; }
+    .leaflet-popup-content { max-height: 33vh; overflow: auto; }
+  }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="panel">
+  <h1>Where satellites miss the heat</h1>
+  <p class="sub">San Francisco, 150 m blocks. A prototype for <b>Sensing Walks</b>: compare what sensors see with what residents feel.</p>
+  <div class="layers" id="layers">
+    <label><input type="radio" name="lyr" value="blind" checked> Blind spots
+      <small>We predict surface temperature from image-based tree canopy cover. Blocks more than 1.5 standard deviations above or below their predicted temperature are flagged.</small></label>
+    <label><input type="radio" name="lyr" value="lst"> Satellite surface temperature
+      <small>Landsat 8/9, warm-season median</small></label>
+    <label><input type="radio" name="lyr" value="canfrac"> Tree canopy, image-based
+      <small>Using the Meta/WRI canopy height map derived from Maxar imagery, we calculate the share of valid pixels in each block with canopy taller than 3 m.</small></label>
+  </div>
+  <div class="legend" id="legend"></div>
+  <div class="ends"><span id="lo"></span><span id="hi"></span></div>
+  <div class="stats" id="stats"></div>
+  <p id="err"></p>
+  <p class="foot">Click a block to compare. Your answer stays in this browser; nothing is saved in this demo.
+    Data: USGS/NASA Landsat, Meta/WRI canopy height, and ECMWF ERA5-Land, via Google Earth Engine.
+    Code: open source.</p>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const RAMPS = {
+  lst:     ["#fff5d6", "#fdd49e", "#fc8d59", "#e34a33", "#b30000"],
+  canfrac: ["#f2f7ee", "#c7e3b4", "#86c27a", "#3d9a4a", "#0e6b2c"],
+  blind:   ["#2166ac", "#92c5de", "#f2f2f2", "#f4a582", "#b2182b"]
+};
+const map = L.map("map", { zoomControl: false }).setView([37.765, -122.44], 12);
+L.control.zoom({ position: "topright" }).addTo(map);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+  maxZoom: 19
+}).addTo(map);
+
+let layer, feats, meta, breaks = {};
+
+function quantiles(vals, k) {
+  const s = vals.filter(Number.isFinite).sort((a, b) => a - b);
+  return Array.from({ length: k - 1 }, (_, i) => s[Math.floor((i + 1) * s.length / k)]);
+}
+function bin(v, br) { let i = 0; while (i < br.length && v >= br[i]) i++; return i; }
+function pctRank(v, sorted) { let lo = 0, hi = sorted.length; while (lo < hi) { const m = (lo + hi) >> 1; sorted[m] < v ? lo = m + 1 : hi = m; } return Math.round(100 * lo / sorted.length); }
+
+function prepare(gj) {
+  feats = gj.features; meta = gj.metadata || {};
+  // Expected temperature from canopy: least-squares line lst = a + b * canfrac
+  const xs = feats.map(f => f.properties.canfrac), ys = feats.map(f => f.properties.lst);
+  const n = xs.length, mx = xs.reduce((a, b) => a + b) / n, my = ys.reduce((a, b) => a + b) / n;
+  let sxy = 0, sxx = 0; for (let i = 0; i < n; i++) { sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) ** 2; }
+  const b = sxx ? sxy / sxx : 0, a = my - b * mx;
+  const res = feats.map(f => f.properties.lst - (a + b * f.properties.canfrac));
+  const sd = Math.sqrt(res.reduce((s, r) => s + r * r, 0) / n) || 1;
+  feats.forEach((f, i) => { f.properties.z = res[i] / sd; f.properties.exp = a + b * xs[i]; });
+  breaks.lst = quantiles(ys, 5);
+  breaks.canfrac = quantiles(feats.map(f => f.properties.canfrac), 5);
+  breaks.blind = [-1.5, -0.75, 0.75, 1.5];
+  meta.sortedLst = ys.slice().sort((p, q) => p - q);
+  meta.slope = b;
+}
+
+function color(key, p) {
+  if (key === "blind") return RAMPS.blind[bin(p.z, breaks.blind)];
+  if (p[key] == null) return "#ffffff";
+  return RAMPS[key][bin(p[key], breaks[key])];
+}
+
+function draw(key) {
+  if (layer) map.removeLayer(layer);
+  layer = L.geoJSON({ type: "FeatureCollection", features: feats }, {
+    style: f => ({ fillColor: color(key, f.properties),
+                   fillOpacity: f.properties[key] === undefined ? 0.3 : 0.72,
+                   color: "#ffffff", weight: 0.3 }),
+    onEachFeature: (f, l) => l.bindPopup(() => popup(f.properties))
+  }).addTo(map);
+  const ramp = RAMPS[key];
+  document.getElementById("legend").innerHTML = ramp.map(c => `<span style="background:${c}"></span>`).join("");
+  const ends = { lst: ["cooler", "hotter"], canfrac: ["little canopy", "most canopy"],
+                 blind: ["cooler than canopy predicts", "hotter than predicted"] }[key];
+  document.getElementById("lo").textContent = ends[0];
+  document.getElementById("hi").textContent = ends[1];
+}
+
+function popup(p) {
+  const rank = pctRank(p.lst, meta.sortedLst);
+  const el = document.createElement("div");
+  el.innerHTML = `
+    <b>Sensors say</b><br>
+    Surface ${p.lst.toFixed(1)} °C (hotter than ${rank}% of blocks)<br>
+    Tree canopy ${(100 * p.canfrac).toFixed(0)}% (image)<br>
+    Expected from canopy ${p.exp.toFixed(1)} °C<br>
+    <div style="margin-top:8px"><b>How does it feel here?</b></div>
+    <div class="tags">${["Hot", "Cool", "Shaded", "Smelly", "Loud"].map(t => `<button data-t="${t}">${t}</button>`).join("")}</div>
+    <div class="reveal" hidden></div>`;
+  el.querySelectorAll("button").forEach(btn => btn.onclick = () => {
+    const t = btn.dataset.t, r = el.querySelector(".reveal");
+    let msg;
+    if (t === "Hot") msg = rank >= 60 ? "Satellite agrees: this block reads hot." : `Gap found: the satellite ranks this block cooler than ${100 - rank}% of the city.`;
+    else if (t === "Cool" || t === "Shaded") msg = rank <= 40 ? "Satellite agrees: this block reads cool." : `Gap found: the satellite ranks this block hotter than ${rank}% of the city.`;
+    else msg = "No satellite layer here measures this. Your note fills a gap no sensor covers.";
+    r.textContent = msg; r.hidden = false;
+  });
+  return el;
+}
+
+function stats() {
+  const n = feats.length;
+  const hot = feats.filter(f => f.properties.z > 1.5).length, cool = feats.filter(f => f.properties.z < -1.5).length;
+  const era = meta.era5_cells;
+  document.getElementById("stats").innerHTML = `
+    <div class="stat"><b>${hot}</b> blocks run much hotter, <b>${cool}</b> much cooler than their canopy predicts</div>
+    ${era ? `<div class="stat"><b>${era}</b> ERA5-Land weather-model cells cover the whole city</div>` : ""}
+    <div class="foot">${n.toLocaleString()} blocks · ${meta.landsat_scenes || "?"} Landsat scenes, ${(meta.years || []).join("–")}, months ${(meta.months || []).join("–")} · ${meta.canopy_source || ""}</div>`;
+}
+
+fetch("data/sf_grid.geojson").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(gj => {
+  prepare(gj); draw("blind"); stats();
+  map.fitBounds(L.geoJSON(gj).getBounds(), { padding: [12, 12] });
+  document.getElementById("layers").onchange = e => draw(e.target.value);
+}).catch(e => {
+  const el = document.getElementById("err");
+  el.style.display = "block";
+  el.textContent = "Could not load data/sf_grid.geojson (" + e.message + "). Run sf_demo.py first, and serve this folder over http.";
+});
+</script>
+</body>
+</html>
