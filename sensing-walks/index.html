@@ -40,7 +40,7 @@
   <p class="sub">San Francisco, 150 m blocks. A prototype for <b>Sensing Walks</b>: compare what sensors see with what residents feel.</p>
   <div class="layers" id="layers">
     <label><input type="radio" name="lyr" value="blind" checked> Blind spots
-      <small>We predict surface temperature from image-based tree canopy cover. Blocks more than 1.5 standard deviations above or below their predicted temperature are flagged.</small></label>
+      <small>We predict surface temperature from image-based tree canopy cover. Blocks more than 1.5 standard deviations above or below their predicted temperature are flagged. Shoreline blocks may read cool because they mix land and water pixels.</small></label>
     <label><input type="radio" name="lyr" value="lst"> Satellite surface temperature
       <small>Landsat 8/9, warm-season median</small></label>
     <label><input type="radio" name="lyr" value="canfrac"> Tree canopy, image-based
@@ -100,16 +100,27 @@ function color(key, p) {
   return RAMPS[key][bin(p[key], breaks[key])];
 }
 
+// Blind spots: opacity follows how far a block departs from its predicted temperature,
+// so strong departures stand out and near-expected blocks leave the basemap readable.
+function blindStyle(p) {
+  const a = Math.abs(p.z), c = color("blind", p);
+  if (a > 1.5) return { fillColor: c, fillOpacity: 0.88, color: c, weight: 0.8, opacity: 0.9 };
+  if (a > 0.75) return { fillColor: c, fillOpacity: 0.38, color: c, weight: 0, opacity: 0 };
+  return { fillColor: "#ffffff", fillOpacity: 0.04, color: "#9aa3ad", weight: 0.25, opacity: 0.25 };
+}
+
 function draw(key) {
   if (layer) map.removeLayer(layer);
   layer = L.geoJSON({ type: "FeatureCollection", features: feats }, {
-    style: f => ({ fillColor: color(key, f.properties),
+    style: f => key === "blind" ? blindStyle(f.properties) : ({ fillColor: color(key, f.properties),
                    fillOpacity: f.properties[key] === undefined ? 0.3 : 0.72,
                    color: "#ffffff", weight: 0.3 }),
     onEachFeature: (f, l) => l.bindPopup(() => popup(f.properties))
   }).addTo(map);
   const ramp = RAMPS[key];
-  document.getElementById("legend").innerHTML = ramp.map(c => `<span style="background:${c}"></span>`).join("");
+  const alpha = key === "blind" ? [0.88, 0.38, 0.12, 0.38, 0.88] : ramp.map(() => 0.72);
+  document.getElementById("legend").innerHTML = ramp.map((c, i) =>
+    `<span style="background:${c};opacity:${alpha[i]}"></span>`).join("");
   const ends = { lst: ["cooler", "hotter"], canfrac: ["little canopy", "most canopy"],
                  blind: ["cooler than canopy predicts", "hotter than predicted"] }[key];
   document.getElementById("lo").textContent = ends[0];
