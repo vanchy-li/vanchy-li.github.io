@@ -102,8 +102,11 @@ function fitSeason(key) {
     const p = f.properties;
     return [p, {canfrac: p.canfrac, lst: p[key === "warm" ? "lst" : `lst_${key}`], nobs: p[`nobs_${key}`]}];
   }));
+  // Warm season keeps the original method (every block with a valid temperature, as in the
+  // submitted analysis); the four seasons exclude blocks with fewer than 3 clear views.
+  const minObs = key === "warm" ? 0 : 3;
   const eligible = [...values.values()].filter(p =>
-    p.nobs >= 3 && Number.isFinite(p.lst) && Number.isFinite(p.canfrac));
+    (minObs === 0 || p.nobs >= minObs) && Number.isFinite(p.lst) && Number.isFinite(p.canfrac));
   const xs = eligible.map(p => p.canfrac), ys = eligible.map(p => p.lst);
   const n = xs.length, mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n;
   let sxy = 0, sxx = 0; for (let i = 0; i < n; i++) { sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) ** 2; }
@@ -159,7 +162,7 @@ function draw(key) {
     },
     onEachFeature: (f, l) => l.bindPopup(() => popup(current.values.get(f.properties)))
   }).addTo(map);
-  document.getElementById("coverage").hidden = key === "canfrac";
+  document.getElementById("coverage").hidden = key === "canfrac" || current.valid === feats.length;
   const ramp = RAMPS[key];
   const alpha = key === "blind" ? [0.88, 0.38, 0.12, 0.38, 0.88] : ramp.map(() => 0.72);
   document.getElementById("legend").innerHTML = ramp.map((c, i) =>
@@ -208,7 +211,9 @@ function stats() {
     <div class="stat">${label}: <b>${hot}</b> much hotter, <b>${cool}</b> much cooler than predicted</div>
     <div class="stat"><b>${moving.toLocaleString()}</b> blocks flagged in some, but not all, of Winter, Spring, Summer and Fall. Blind spots shift with the seasons.</div>
     ${era ? `<div class="stat"><b>${era}</b> ERA5-Land weather-model cells cover the whole city</div>` : ""}
-    <div class="foot">${valid.toLocaleString()} of ${n.toLocaleString()} blocks have ≥3 clear views and valid temperature · ${meta.landsat_scenes_by_season[season]} Landsat scenes, ${meta.years.join("–")} · ${meta.canopy_source || ""}</div>`;
+    <div class="foot">${season === "warm"
+      ? `All ${valid.toLocaleString()} blocks with a valid temperature are used (original method)`
+      : `${valid.toLocaleString()} of ${n.toLocaleString()} blocks have ≥3 clear views and valid temperature`} · ${meta.landsat_scenes_by_season[season]} Landsat scenes, ${meta.years.join("–")} · ${meta.canopy_source || ""}</div>`;
 }
 
 fetch("data/sf_grid.geojson").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(gj => {
