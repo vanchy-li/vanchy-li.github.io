@@ -14,6 +14,12 @@
   .sub { color: #5b6672; margin: 0 0 12px; }
   .layers label { display: block; padding: 5px 0; cursor: pointer; }
   .layers small { display: block; color: #6b7480; margin-left: 22px; }
+  #seasons { display: flex; flex-wrap: wrap; gap: 5px; border: 0; margin: 12px 0 0; padding: 0; min-width: 0; }
+  #seasons legend { font-weight: 600; margin-bottom: 4px; }
+  #seasons button { border: 1px solid #c9ced4; border-radius: 5px; background: #fff; color: inherit; padding: 4px 7px; font: inherit; cursor: pointer; }
+  #seasons button[aria-pressed="true"] { background: #e3edf8; border-color: #53779f; }
+  #coverage { font-size: 12px; margin-top: 5px; }
+  #coverage::before { content: ""; display: inline-block; width: 1em; height: .75em; margin-right: 5px; background: #858b94; opacity: .55; }
   .legend { display: flex; height: 10px; border-radius: 3px; overflow: hidden; margin: 10px 0 2px; }
   .legend span { flex: 1; }
   .ends { display: flex; justify-content: space-between; color: #6b7480; font-size: 12px; }
@@ -42,12 +48,21 @@
     <label><input type="radio" name="lyr" value="blind" checked> Blind spots
       <small>We predict surface temperature from image-based tree canopy cover. Blocks more than 1.5 standard deviations above or below their predicted temperature are flagged. Shoreline blocks may read cool because they mix land and water pixels. Flagged blocks are candidates for residents to check on the ground, not confirmed blind spots; 150 m roughly matches Landsat&rsquo;s ~100 m thermal resolution.</small></label>
     <label><input type="radio" name="lyr" value="lst"> Satellite surface temperature
-      <small>Landsat 8/9, warm-season median</small></label>
+      <small>Landsat 8/9, seasonal median</small></label>
     <label><input type="radio" name="lyr" value="canfrac"> Tree canopy, image-based
-      <small>Using the Meta/WRI canopy height map derived from Maxar imagery, we calculate the share of valid pixels in each block with canopy taller than 3 m.</small></label>
+      <small>Using the Meta/WRI canopy height map derived from Maxar imagery, we calculate the share of valid pixels in each block with canopy taller than 3 m. Canopy is a single snapshot, so leaf-off changes in winter are not captured.</small></label>
   </div>
+  <fieldset id="seasons" disabled>
+    <legend>Season</legend>
+    <button type="button" value="warm" aria-pressed="true">Warm season (Jun–Oct)</button>
+    <button type="button" value="winter" aria-pressed="false">Winter</button>
+    <button type="button" value="spring" aria-pressed="false">Spring</button>
+    <button type="button" value="summer" aria-pressed="false">Summer</button>
+    <button type="button" value="fall" aria-pressed="false">Fall</button>
+  </fieldset>
   <div class="legend" id="legend"></div>
   <div class="ends"><span id="lo"></span><span id="hi"></span></div>
+  <div id="coverage" hidden>Too few clear satellite views (fog/cloud)</div>
   <div class="stats" id="stats"></div>
   <p id="err"></p>
   <p class="foot">Click a block to compare. Your answer stays in this browser; nothing is saved in this demo.
@@ -68,7 +83,12 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19
 }).addTo(map);
 
-let layer, feats, meta, breaks = {};
+const seasonPicker = document.getElementById("seasons");
+const seasonButtons = [...seasonPicker.querySelectorAll("button")];
+const seasonal = new Map();
+const lowCoverageStyle = { fillColor: "#858b94", fillOpacity: 0.55, color: "#fff", weight: 0.3 };
+let layer, feats, meta, season = "warm", activeLayer = "blind", moving = 0;
+const breaks = { blind: [-1.5, -0.75, 0.75, 1.5] };
 
 function quantiles(vals, k) {
   const s = vals.filter(Number.isFinite).sort((a, b) => a - b);
@@ -77,21 +97,38 @@ function quantiles(vals, k) {
 function bin(v, br) { let i = 0; while (i < br.length && v >= br[i]) i++; return i; }
 function pctRank(v, sorted) { let lo = 0, hi = sorted.length; while (lo < hi) { const m = (lo + hi) >> 1; sorted[m] < v ? lo = m + 1 : hi = m; } return Math.round(100 * lo / sorted.length); }
 
-function prepare(gj) {
-  feats = gj.features; meta = gj.metadata || {};
-  // Expected temperature from canopy: least-squares line lst = a + b * canfrac
-  const xs = feats.map(f => f.properties.canfrac), ys = feats.map(f => f.properties.lst);
-  const n = xs.length, mx = xs.reduce((a, b) => a + b) / n, my = ys.reduce((a, b) => a + b) / n;
+function fitSeason(key) {
+  const values = new Map(feats.map(f => {
+    const p = f.properties;
+    return [p, {canfrac: p.canfrac, lst: p[key === "warm" ? "lst" : `lst_${key}`], nobs: p[`nobs_${key}`]}];
+  }));
+  const eligible = [...values.values()].filter(p =>
+    p.nobs >= 3 && Number.isFinite(p.lst) && Number.isFinite(p.canfrac));
+  const xs = eligible.map(p => p.canfrac), ys = eligible.map(p => p.lst);
+  const n = xs.length, mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n;
   let sxy = 0, sxx = 0; for (let i = 0; i < n; i++) { sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) ** 2; }
   const b = sxx ? sxy / sxx : 0, a = my - b * mx;
-  const res = feats.map(f => f.properties.lst - (a + b * f.properties.canfrac));
+  const res = eligible.map(p => p.lst - (a + b * p.canfrac));
   const sd = Math.sqrt(res.reduce((s, r) => s + r * r, 0) / n) || 1;
-  feats.forEach((f, i) => { f.properties.z = res[i] / sd; f.properties.exp = a + b * xs[i]; });
-  breaks.lst = quantiles(ys, 5);
+  eligible.forEach((p, i) => { p.z = res[i] / sd; });
+  if (n) for (const p of values.values()) p.exp = a + b * p.canfrac;
+  return {
+    values, valid: n, tempBreaks: quantiles(ys, 5), sorted: ys.sort((p, q) => p - q),
+    hot: eligible.filter(p => p.z > 1.5).length,
+    cool: eligible.filter(p => p.z < -1.5).length
+  };
+}
+
+function prepare(gj) {
+  feats = gj.features; meta = gj.metadata || {};
+  if (!meta.landsat_scenes_by_season) throw new Error("Seasonal data missing; regenerate the GeoJSON");
   breaks.canfrac = quantiles(feats.map(f => f.properties.canfrac), 5);
-  breaks.blind = [-1.5, -0.75, 0.75, 1.5];
-  meta.sortedLst = ys.slice().sort((p, q) => p - q);
-  meta.slope = b;
+  for (const button of seasonButtons) seasonal.set(button.value, fitSeason(button.value));
+  const quarters = ["winter", "spring", "summer", "fall"];
+  moving = feats.filter(({properties}) => {
+    const flagged = quarters.filter(key => Math.abs(seasonal.get(key).values.get(properties).z) > 1.5);
+    return flagged.length > 0 && flagged.length < quarters.length;
+  }).length;
 }
 
 function color(key, p) {
@@ -111,38 +148,51 @@ function blindStyle(p) {
 
 function draw(key) {
   if (layer) map.removeLayer(layer);
+  const current = seasonal.get(season);
+  breaks.lst = current.tempBreaks;
   layer = L.geoJSON({ type: "FeatureCollection", features: feats }, {
-    style: f => key === "blind" ? blindStyle(f.properties) : ({ fillColor: color(key, f.properties),
-                   fillOpacity: f.properties[key] === undefined ? 0.3 : 0.72,
-                   color: "#ffffff", weight: 0.3 }),
-    onEachFeature: (f, l) => l.bindPopup(() => popup(f.properties))
+    style: f => {
+      const p = current.values.get(f.properties);
+      if (key !== "canfrac" && !Number.isFinite(p.z)) return lowCoverageStyle;
+      if (key === "blind") return blindStyle(p);
+      return { fillColor: color(key, p), fillOpacity: 0.72, color: "#ffffff", weight: 0.3 };
+    },
+    onEachFeature: (f, l) => l.bindPopup(() => popup(current.values.get(f.properties)))
   }).addTo(map);
+  document.getElementById("coverage").hidden = key === "canfrac";
   const ramp = RAMPS[key];
   const alpha = key === "blind" ? [0.88, 0.38, 0.12, 0.38, 0.88] : ramp.map(() => 0.72);
   document.getElementById("legend").innerHTML = ramp.map((c, i) =>
     `<span style="background:${c};opacity:${alpha[i]}"></span>`).join("");
-  const ends = { lst: ["cooler", "hotter"], canfrac: ["little canopy", "most canopy"],
+  const temperatures = current.sorted;
+  const tempEnds = temperatures.length
+    ? [`cooler · ${temperatures[0].toFixed(1)} °C`, `hotter · ${temperatures.at(-1).toFixed(1)} °C`]
+    : ["", ""];
+  const ends = { lst: tempEnds, canfrac: ["little canopy", "most canopy"],
                  blind: ["cooler than canopy predicts", "hotter than predicted"] }[key];
   document.getElementById("lo").textContent = ends[0];
   document.getElementById("hi").textContent = ends[1];
 }
 
 function popup(p) {
-  const rank = pctRank(p.lst, meta.sortedLst);
+  const rank = Number.isFinite(p.z) ? pctRank(p.lst, seasonal.get(season).sorted) : null;
+  const label = seasonButtons.find(button => button.value === season).textContent;
   const el = document.createElement("div");
   el.innerHTML = `
-    <b>Sensors say</b><br>
-    Surface ${p.lst.toFixed(1)} °C (hotter than ${rank}% of blocks)<br>
+    <b>Sensors say · ${label}</b><br>
+    Surface ${Number.isFinite(p.lst) ? `${p.lst.toFixed(1)} °C` : "unavailable"}${rank === null ? "" : ` (hotter than ${rank}% of eligible blocks)`}<br>
     Tree canopy ${(100 * p.canfrac).toFixed(0)}% (image)<br>
-    Expected from canopy ${p.exp.toFixed(1)} °C<br>
+    Expected from canopy ${Number.isFinite(p.exp) ? `${p.exp.toFixed(1)} °C` : "unavailable"}<br>
+    Clear observations: ${p.nobs ?? "unavailable"}${rank === null ? " (excluded from heat analysis)" : ""}
     <div style="margin-top:8px"><b>How does it feel here?</b></div>
     <div class="tags">${["Hot", "Cool", "Shaded", "Smelly", "Loud"].map(t => `<button data-t="${t}">${t}</button>`).join("")}</div>
     <div class="reveal" hidden></div>`;
   el.querySelectorAll("button").forEach(btn => btn.onclick = () => {
     const t = btn.dataset.t, r = el.querySelector(".reveal");
     let msg;
-    if (t === "Hot") msg = rank >= 60 ? "Satellite agrees: this block reads hot." : `Gap found: the satellite ranks this block cooler than ${100 - rank}% of the city.`;
-    else if (t === "Cool" || t === "Shaded") msg = rank <= 40 ? "Satellite agrees: this block reads cool." : `Gap found: the satellite ranks this block hotter than ${rank}% of the city.`;
+    if (rank === null && ["Hot", "Cool", "Shaded"].includes(t)) msg = "Too few clear satellite views to compare this block.";
+    else if (t === "Hot") msg = rank >= 60 ? "Satellite agrees: this block reads hot." : `Gap found: the satellite ranks this block cooler than ${100 - rank}% of eligible blocks.`;
+    else if (t === "Cool" || t === "Shaded") msg = rank <= 40 ? "Satellite agrees: this block reads cool." : `Gap found: the satellite ranks this block hotter than ${rank}% of eligible blocks.`;
     else msg = "No satellite layer here measures this. Your note fills a gap no sensor covers.";
     r.textContent = msg; r.hidden = false;
   });
@@ -151,18 +201,31 @@ function popup(p) {
 
 function stats() {
   const n = feats.length;
-  const hot = feats.filter(f => f.properties.z > 1.5).length, cool = feats.filter(f => f.properties.z < -1.5).length;
+  const {hot, cool, valid} = seasonal.get(season);
+  const label = seasonButtons.find(button => button.value === season).textContent;
   const era = meta.era5_cells;
   document.getElementById("stats").innerHTML = `
-    <div class="stat"><b>${hot}</b> blocks run much hotter, <b>${cool}</b> much cooler than their canopy predicts</div>
+    <div class="stat">${label}: <b>${hot}</b> much hotter, <b>${cool}</b> much cooler than predicted</div>
+    <div class="stat"><b>${moving.toLocaleString()}</b> blocks flagged in some, but not all, of Winter, Spring, Summer and Fall. Blind spots shift with the seasons.</div>
     ${era ? `<div class="stat"><b>${era}</b> ERA5-Land weather-model cells cover the whole city</div>` : ""}
-    <div class="foot">${n.toLocaleString()} blocks · ${meta.landsat_scenes || "?"} Landsat scenes, ${(meta.years || []).join("–")}, months ${(meta.months || []).join("–")} · ${meta.canopy_source || ""}</div>`;
+    <div class="foot">${valid.toLocaleString()} of ${n.toLocaleString()} blocks have ≥3 clear views and valid temperature · ${meta.landsat_scenes_by_season[season]} Landsat scenes, ${meta.years.join("–")} · ${meta.canopy_source || ""}</div>`;
 }
 
 fetch("data/sf_grid.geojson").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(gj => {
   prepare(gj); draw("blind"); stats();
   map.fitBounds(L.geoJSON(gj).getBounds(), { padding: [12, 12] });
-  document.getElementById("layers").onchange = e => draw(e.target.value);
+  document.getElementById("layers").onchange = e => {
+    activeLayer = e.target.value;
+    draw(activeLayer);
+  };
+  for (const button of seasonButtons) button.onclick = () => {
+    season = button.value;
+    for (const option of seasonButtons) option.setAttribute("aria-pressed", option === button);
+    if (activeLayer === "canfrac") map.closePopup();
+    else draw(activeLayer);
+    stats();
+  };
+  seasonPicker.disabled = false;
 }).catch(e => {
   const el = document.getElementById("err");
   el.style.display = "block";

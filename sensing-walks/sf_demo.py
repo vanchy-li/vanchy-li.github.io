@@ -11,7 +11,8 @@ Run:  pip install earthengine-api geopandas shapely
       earthengine authenticate
       python sf_demo.py --project YOUR_GEE_PROJECT
 """
-import argparse, json
+import argparse, json, tempfile
+from pathlib import Path
 import ee, shapely
 
 p = argparse.ArgumentParser()
@@ -23,6 +24,7 @@ p.add_argument("--canopy", choices=["meta", "ndvi"], default="meta",
                help="meta = Meta/WRI 1 m canopy height; ndvi = Sentinel-2 NDVI fallback")
 p.add_argument("--out", default="data/sf_grid.geojson")
 a = p.parse_args()
+output = Path(a.out)
 ee.Initialize(project=a.project)
 y0, y1 = map(int, a.years.split(",")); m0, m1 = map(int, a.months.split(","))
 
@@ -37,12 +39,90 @@ def prep(img):
     lst = img.select("ST_B10").multiply(0.00341802).add(149.0).subtract(273.15)
     return lst.updateMask(clear).rename("lst")
 
-ls = (ee.ImageCollection("LANDSAT/LC08/C02/T1_L2").merge(ee.ImageCollection("LANDSAT/LC09/C02/T1_L2"))
+landsat = (ee.ImageCollection("LANDSAT/LC08/C02/T1_L2").merge(ee.ImageCollection("LANDSAT/LC09/C02/T1_L2"))
       .filterBounds(sf)
-      .filter(ee.Filter.calendarRange(y0, y1, "year"))
-      .filter(ee.Filter.calendarRange(m0, m1, "month")))
+      .filter(ee.Filter.calendarRange(y0, y1, "year")))
+ls = landsat.filter(ee.Filter.calendarRange(m0, m1, "month"))
 n_scenes = ls.size()
 lst = ls.map(prep).median().addBands(land)
+
+
+def add_seasons(out):
+    """Add seasonal LST and the number of contributing scenes to each original cell."""
+    features = out["features"]
+    projection = ee.Projection("EPSG:32610")
+    grid = ee.FeatureCollection([
+        ee.Feature(ee.Geometry(f["geometry"], geodesic=False), {"cell_index": i})
+        for i, f in enumerate(features)
+    ])
+    seasons = {"warm": (m0, m1), "winter": (12, 2), "spring": (3, 5),
+               "summer": (6, 8), "fall": (9, 11)}
+    scene_counts = {}
+    for season, (first, last) in seasons.items():
+        scenes = landsat.filter(ee.Filter.calendarRange(first, last, "month"))
+        scene_counts[season] = scenes.size().getInfo()
+        print(f"{season}: {scene_counts[season]} Landsat scenes; computing grid statistics", flush=True)
+        if not scene_counts[season]:
+            raise RuntimeError(f"No Landsat scenes found for {season}")
+
+        clear = scenes.map(prep)
+        # Count valid 30 m samples separately for each scene. A scene contributes
+        # one observation to a block if at least one of its samples is valid.
+        stack = clear.toBands()
+        bands = stack.bandNames()
+        counted = stack.reduceRegions(grid, ee.Reducer.count(), scale=30, crs=projection, tileScale=4)
+
+        def count_scenes(f):
+            samples = ee.List(f.toDictionary(bands).values(bands))
+            valid = samples.filter(ee.Filter.gt("item", 0)).size()
+            return ee.Feature(f.geometry(), {"cell_index": f.get("cell_index"), "nobs": valid})
+
+        # Same order of operations as warm-season LST: temporal pixel median,
+        # then the spatial mean of the median image within the 150 m block.
+        rows = counted.map(count_scenes)
+        if season != "warm":
+            rows = clear.median().rename("temperature").reduceRegions(
+                rows, ee.Reducer.mean().setOutputs(["temperature"]),
+                scale=30, crs=projection, tileScale=4)
+        result = ee.data.computeFeatures({
+            "expression": rows.map(lambda f: ee.Feature(None, f.toDictionary())),
+            "pageSize": 5000,
+            "fileFormat": "PANDAS_DATAFRAME",
+        })
+        if sorted(result["cell_index"]) != list(range(len(features))):
+            raise RuntimeError(f"{season}: Earth Engine returned incomplete or duplicate cell IDs")
+        for row in result.itertuples(index=False):
+            props = features[int(row.cell_index)]["properties"]
+            props[f"nobs_{season}"] = int(row.nobs)
+            if season != "warm":
+                temp = getattr(row, "temperature", None)
+                props[f"lst_{season}"] = round(float(temp), 2) if temp is not None and temp == temp else None
+    out["metadata"]["landsat_scenes_by_season"] = scene_counts
+    out["metadata"]["nobs_definition"] = "Landsat scenes with at least one valid clear 30 m LST sample in the cell"
+    return out
+
+
+def publish(out):
+    # Keep the previous GeoJSON intact if seasonal processing fails.
+    with tempfile.NamedTemporaryFile(mode="w", dir=output.parent, delete=False) as f:
+        temp = Path(f.name)
+    try:
+        temp.write_text(json.dumps(out, separators=(",", ":"), allow_nan=False))
+        temp.replace(output)
+    finally:
+        temp.unlink(missing_ok=True)
+    print(f"Wrote {len(out['features'])} cells to {output}; metadata: {out['metadata']}")
+
+
+if output.exists():
+    existing = json.loads(output.read_text())
+    metadata = existing["metadata"]
+    if (metadata["cell_m"], metadata["years"], metadata["months"]) != (a.cell, [y0, y1], [m0, m1]):
+        p.error("Use a new --out path when changing the cell size, years, or warm-season months")
+    if ("Meta/WRI" in metadata["canopy_source"]) != (a.canopy == "meta"):
+        p.error("Use a new --out path when changing the canopy source")
+    publish(add_seasons(existing))
+    raise SystemExit(0)
 
 # --- Canopy
 if a.canopy == "meta":
@@ -90,6 +170,4 @@ out["metadata"] = {
     "landsat_scenes": n_scenes.getInfo(), "era5_cells": era_px.getInfo(),
     "canopy_source": "Meta/WRI 1 m canopy height (>3 m)" if a.canopy == "meta" else "Sentinel-2 NDVI > 0.5",
 }
-with open(a.out, "w") as f:
-    json.dump(out, f, separators=(",", ":"))
-print(f"Wrote {len(gdf)} cells to {a.out}; metadata: {out['metadata']}")
+publish(add_seasons(out))
