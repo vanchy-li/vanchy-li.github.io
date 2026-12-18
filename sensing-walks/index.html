@@ -40,7 +40,7 @@
   <p class="sub">San Francisco, 150 m blocks. A prototype for <b>Sensing Walks</b>: compare what sensors see with what residents feel.</p>
   <div class="layers" id="layers">
     <label><input type="radio" name="lyr" value="blind" checked> Blind spots
-      <small>We predict surface temperature from image-based tree canopy cover. Blocks more than 1.5 standard deviations above or below their predicted temperature are flagged. Shoreline blocks may read cool because they mix land and water pixels.</small></label>
+      <small>We predict surface temperature from image-based tree canopy cover. Blocks more than 1.5 standard deviations above or below their predicted temperature are flagged. Shoreline blocks may read cool because they mix land and water pixels. Flagged blocks are candidates for residents to check on the ground, not confirmed blind spots; 150 m roughly matches Landsat&rsquo;s ~100 m thermal resolution.</small></label>
     <label><input type="radio" name="lyr" value="lst"> Satellite surface temperature
       <small>Landsat 8/9, warm-season median</small></label>
     <label><input type="radio" name="lyr" value="canfrac"> Tree canopy, image-based
